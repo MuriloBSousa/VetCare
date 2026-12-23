@@ -1,52 +1,206 @@
-# VetCare
+﻿# VetCare (v1.0.0) — Primeira versão
 
-Aplicação local de demonstração para gestão veterinária, desenvolvida com React, TypeScript e Vite. Os dados são armazenados no navegador com localStorage. Não há login, servidor de dados ou serviços externos em execução.
+Aplicação web local de demonstração para **gestão de clínica veterinária**, desenvolvida com **React + TypeScript + Vite**.
 
-**Use somente dados fictícios.** Esta versão não possui controle de acesso e não está preparada para armazenar informações reais de tutores ou pacientes nem para publicação na internet. Limpar os dados do navegador pode apagar os registros.
+Esta é a **primeira versão** do projeto. O objetivo desta versão foi montar a base do sistema (cadastros, rotina clínica, financeiro e relatórios) e implementar a **parte de cadastro de usuários com perfis de acesso (login)** para testes iniciais.
 
-## Executar
+> **Importante:** esta versão usa armazenamento local no navegador (`localStorage`) e dados fictícios. Não há backend/banco de dados externo. Use apenas dados fictícios.
 
-Instale uma versão atual do Node.js compatível com o Vite instalado, como Node.js 24.
+---
 
-```sh
+## O que foi feito nesta primeira versão
+
+### 1. Base do sistema (estrutura inicial)
+- Criação do projeto com **React + TypeScript + Vite**.
+- Organização da aplicação em camadas/pastas:
+  - `src/pages` (telas)
+  - `src/components` (componentes reutilizáveis)
+  - `src/services` (regras de negócio e persistência)
+  - `src/data` (seed/dados fictícios)
+  - `src/hooks` (hooks de estado)
+  - `src/layouts` (layout/navegação)
+  - `src/types.ts` (modelagem de dados)
+- Implementação de layout responsivo com menu lateral e navegação por módulos.
+- Persistência local no navegador com `localStorage` (carregamento, salvamento e reset de dados de demonstração).
+
+### 2. Modelagem de dados (banco local/demo)
+- Definição dos modelos principais do sistema em `src/types.ts`.
+- Criação de banco local versionado (JSON no `localStorage`) com tabelas/coleções como:
+  - tutores, animais, espécies, raças, veterinários
+  - catálogo de serviços/produtos
+  - agendamentos, atendimentos, prontuários
+  - itens e pagamentos (financeiro)
+  - horários/bloqueios/configurações
+  - **usuários** e **auditoria** (novos nesta etapa)
+- Criação de seed com **dados fictícios** para testes (`src/data/seed.ts`).
+
+### 3. Cadastro de usuários e login (entregue nesta etapa)
+Foi implementada a parte de **cadastro de usuários** com perfis e autenticação local.
+
+#### Perfis de usuário
+- **Administrador**
+- **Médico Veterinário**
+- **Tutor** (responsável pelo animal)
+
+#### Atributos por perfil (modelagem)
+**Usuário (base):** nome, e-mail, senha, telefone, CPF, perfil, status (ativo/inativo), data de cadastro.
+
+**Veterinário (atributos específicos):**
+- CRMV
+- Especialidade
+
+**Tutor (atributos específicos):**
+- Endereço
+- Cidade
+- Vínculo com o cadastro de tutor (responsável pelo animal)
+
+**Administrador (atributos específicos):**
+- Cargo
+
+> Observação: o **animal** é uma entidade própria no sistema (com seus atributos), mas **não possui login**. Quem acessa é o **tutor**.
+
+#### Funcionalidades de usuários
+- Tela de **login** (`src/pages/Login.tsx`).
+- Sessão local do usuário logado (`src/services/auth.ts` + `src/hooks/useAuth.ts`).
+- Tela de **Usuários** (`src/pages/Users.tsx`) com:
+  - listagem de usuários
+  - busca e filtros (perfil/status)
+  - visualização de detalhes
+  - cadastro e edição de usuários (administrador)
+  - ativação/inativação de perfil (administrador)
+- Registro de **auditoria** de ações (ex.: login/logout, cadastro, edição, inativação).
+
+### 4. Permissões por perfil (regras desta versão)
+- **Veterinário**
+  - Acessa a interface completa: animais, prontuários, rotina clínica e gestão.
+  - Possui login.
+
+- **Tutor**
+  - Possui login.
+  - Pode visualizar **seus animais** (vínculo por tutor).
+  - Pode **solicitar agendamento** e **escolher serviço**.
+  - Não acessa áreas administrativas/clínicas internas.
+
+- **Administrador**
+  - Pode visualizar **todos os usuários** do sistema.
+  - **Somente o administrador** pode cadastrar/editar/ativar/inativar perfis.
+  - Pode visualizar o **processo de auditoria**.
+  - Pode visualizar **relatórios financeiros** e **relatórios de agendamentos**.
+
+### 5. Módulos funcionais do sistema (v1)
+- **Dashboard** (visão geral, com adaptação por perfil)
+- **Tutores** (cadastro e consulta)
+- **Animais** (cadastro e consulta; tutor vê apenas os seus)
+- **Agenda / Agendamentos / Atendimentos**
+- **Prontuários**
+- **Serviços e produtos** (catálogo)
+- **Financeiro** (itens/pagamentos/saldo)
+- **Relatórios**
+- **Configurações** (clínica, expediente, cadastros auxiliares, dados locais)
+
+### 6. Relatórios (admin/gestão) com período
+A tela de relatórios foi preparada para gerar/visualizar relatórios por período:
+- **Diário**
+- **Semanal**
+- **Mensal**
+- **Anual**
+
+Tipos de relatório:
+- **Financeiro** (pagamentos recebidos, saldo pendente, atendimentos no período)
+- **Agendamentos** (quantidade, status e listagem no período)
+
+Também há exportação em **CSV** conforme o filtro selecionado.
+
+### 7. Dados fictícios para teste
+O seed (`src/data/seed.ts`) inclui dados de demonstração para facilitar os testes:
+- usuários (admin, veterinários e tutores)
+- tutores e animais vinculados
+- serviços/produtos
+- agendamentos
+- atendimentos/prontuários
+- pagamentos (incluindo caso com saldo pendente)
+- registros de auditoria
+
+---
+
+## Contas de teste (primeira versão)
+
+Senha padrão para as contas de teste: **`123456`**
+
+- **Administrador:** `admin@vetcare.com`
+- **Veterinário:** `ana.souza@vetcare.com`
+- **Tutor:** `mariana.costa@email.com`
+
+Outras contas fictícias também existem no seed (veterinário e tutores).
+
+---
+
+## Tecnologias utilizadas
+
+- **React**
+- **TypeScript**
+- **Vite**
+- **React Router DOM**
+- **date-fns**
+- **Recharts** (gráficos)
+- **Lucide React** (ícones)
+- **Zod / React Hook Form** (base de formulários/validação em partes do projeto)
+- **localStorage** (persistência local)
+
+---
+
+## Estrutura do projeto
+
+```text
+src/
+├─ components/      # componentes reutilizáveis
+├─ data/            # seed (dados fictícios)
+├─ hooks/           # hooks (auth/database)
+├─ layouts/         # layout da aplicação
+├─ pages/           # telas/módulos
+├─ services/        # auth, storage e regras de negócio
+├─ types.ts         # modelos/tipos do sistema
+├─ utils/           # utilitários/formatação
+├─ main.tsx         # entrada da aplicação e rotas
+└─ style.css        # estilos globais
+```
+
+---
+
+## Como executar localmente
+
+### Pré-requisito
+- Node.js (versão compatível com o projeto/Vite)
+
+### Passos
+```bash
 npm install
 npm run dev
 ```
 
-Abra o endereço local exibido no terminal. A primeira visita inicializa uma única vez os registros fictícios de demonstração. O navegador mantém os dados ao recarregar a página.
+Depois, abra o endereço exibido no terminal (normalmente `http://localhost:5173`).
 
-## Usar
-
-- Cadastre tutores e animais e configure espécies, raças e veterinários em Configurações.
-- Cadastre serviços e produtos com preço e duração dos serviços.
-- Solicite um agendamento e confirme ou recuse manualmente. A agenda verifica expediente, bloqueios, antecedência e conflitos com horários confirmados.
-- Inicie um atendimento confirmado ou crie um atendimento avulso. Registre o prontuário, adicione itens e registre pagamentos integrais ou parciais.
-- Consulte o histórico, os saldos e os relatórios. Os preços dos itens são preservados no momento da inclusão.
-- Em Configurações → Dados locais, exporte uma cópia JSON, restaure a demonstração ou limpe os registros. A limpeza e a restauração substituem os dados locais após confirmação.
-
-## Organização
-
-- `src/types.ts` contém os modelos relacionados.
-- `src/services/storage.ts` concentra a persistência local e a assinatura de alterações.
-- `src/services/domain.ts` reúne as regras de agenda, atendimento, prontuário e financeiro.
-- `src/data/seed.ts` cria os dados iniciais fictícios.
-- `src/pages` contém os módulos da aplicação e `src/components` os componentes reutilizáveis.
-- `src/layouts` organiza a navegação responsiva.
-
-O armazenamento é síncrono e vinculado ao navegador e ao endereço local. Uma futura integração com API exigirá adaptar as operações para chamadas assíncronas e implementar a persistência no servidor. A versão atual não garante transações entre abas simultâneas.
-
-## Verificar
-
-```sh
-npm test
+### Build
+```bash
 npm run build
 ```
 
-Os testes de navegador usam um Chrome ou Edge instalado. Caso esteja em outro caminho, defina a variável de ambiente `BROWSER_PATH` com o caminho do executável.
+---
 
-```sh
-node scripts/flow-check.mjs
-node scripts/visual-check.mjs
-```
+## Limitações desta versão (v1)
 
-O primeiro verifica um fluxo completo com dados temporários. O segundo verifica a navegação e gera capturas em `artifacts/`.
+- Persistência local no navegador (`localStorage`) — não é banco de dados externo.
+- Sem backend/API.
+- Autenticação local para demonstração (não é modelo de produção).
+- Sem integração real de pagamento (PIX/cartão) nesta versão.
+- Uso recomendado apenas com **dados fictícios**.
+
+---
+
+## Próximos passos sugeridos (evolução)
+
+- Integração com backend e banco de dados real (SQL).
+- Autenticação segura (hash de senha, tokens/sessão no servidor).
+- Controle de permissões no backend.
+- Pagamentos reais (PIX dinâmico via QR Code e cartão via gateway).
+- Auditoria mais detalhada e trilha de alterações por entidade.
