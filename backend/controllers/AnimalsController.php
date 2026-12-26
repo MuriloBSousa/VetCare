@@ -1,0 +1,121 @@
+<?php
+declare(strict_types=1);
+
+function animalBelongsToTutor(array $animal, int $tutorId): bool
+{
+    return (int)$animal['tutor_id'] === $tutorId;
+}
+
+function listAnimaisController(): void
+{
+    $pdo = db();
+    $auth = requireAuth($pdo);
+
+    $canViewAll = in_array('animais.ver', $auth['permissions'] ?? [], true);
+    $canViewOwn = in_array('animais.ver_proprios', $auth['permissions'] ?? [], true);
+
+    if (!$canViewAll && !$canViewOwn) {
+        apiError('Você não tem permissão para visualizar animais.', 403);
+    }
+
+    $tutorId = null;
+    if (!$canViewAll && $canViewOwn) {
+        $tutor = getTutorByUsuarioId($pdo, (int)$auth['user']['id']);
+        if (!$tutor) apiError('Perfil de tutor não encontrado para este usuário.', 404);
+        $tutorId = (int)$tutor['id'];
+    } elseif ($canViewAll && isset($_GET['tutor_id']) && $_GET['tutor_id'] !== '') {
+        $tutorId = (int)$_GET['tutor_id'];
+    }
+
+    $items = listAnimais($pdo, $tutorId);
+    apiSuccess(['items' => $items, 'total' => count($items)], 'Animais listados com sucesso.');
+}
+
+function showAnimalController(int $id): void
+{
+    $pdo = db();
+    $auth = requireAuth($pdo);
+    $animal = findAnimalById($pdo, $id);
+    if (!$animal) apiError('Animal não encontrado.', 404);
+
+    $canViewAll = in_array('animais.ver', $auth['permissions'] ?? [], true);
+    $canViewOwn = in_array('animais.ver_proprios', $auth['permissions'] ?? [], true);
+
+    if ($canViewAll) {
+        apiSuccess(['animal' => $animal], 'Animal encontrado.');
+    }
+
+    if ($canViewOwn) {
+        $tutor = getTutorByUsuarioId($pdo, (int)$auth['user']['id']);
+        if ($tutor && animalBelongsToTutor($animal, (int)$tutor['id'])) {
+            apiSuccess(['animal' => $animal], 'Animal encontrado.');
+        }
+    }
+
+    apiError('Você não tem permissão para visualizar este animal.', 403);
+}
+
+function validateAnimalInput(array $body): array
+{
+    $errors = [];
+    $nome = trim((string)($body['nome'] ?? ''));
+    $tutorId = (int)($body['tutor_id'] ?? 0);
+    $especieId = (int)($body['especie_id'] ?? 0);
+    $racaId = isset($body['raca_id']) && $body['raca_id'] !== '' ? (int)$body['raca_id'] : null;
+    $sexo = trim((string)($body['sexo'] ?? ''));
+    $nascimento = trim((string)($body['nascimento'] ?? ''));
+    $peso = $body['peso_kg'] ?? null;
+
+    if ($nome === '') $errors['nome'] = ['Nome é obrigatório.'];
+    if ($tutorId <= 0) $errors['tutor_id'] = ['Tutor é obrigatório.'];
+    if ($especieId <= 0) $errors['especie_id'] = ['Espécie é obrigatória.'];
+    if (!in_array($sexo, ['macho','femea','nao_informado'], true)) $errors['sexo'] = ['Sexo inválido.'];
+    if ($nascimento !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $nascimento)) $errors['nascimento'] = ['Data de nascimento inválida.'];
+    if ($peso !== null && $peso !== '' && (!is_numeric($peso) || (float)$peso < 0)) $errors['peso_kg'] = ['Peso inválido.'];
+
+    return [$errors, [
+        'nome' => $nome,
+        'tutor_id' => $tutorId,
+        'especie_id' => $especieId,
+        'raca_id' => $racaId,
+        'sexo' => $sexo,
+        'nascimento' => $nascimento !== '' ? $nascimento : null,
+        'peso_kg' => ($peso === null || $peso === '') ? null : (float)$peso,
+        'cor' => trim((string)($body['cor'] ?? '')) ?: null,
+        'alergias' => trim((string)($body['alergias'] ?? '')) ?: null,
+        'observacoes' => trim((string)($body['observacoes'] ?? '')) ?: null,
+    ]];
+}
+
+function createAnimalController(): void
+{
+    $pdo = db();
+    $auth = requireAuth($pdo);
+    requirePermission($auth, 'animais.criar');
+
+    $body = getJsonInput();
+    [$errors, $data] = validateAnimalInput($body);
+    if (!empty($errors)) apiError('Dados inválidos.', 422, $errors);
+
+    $id = createAnimal($pdo, $data);
+    $animal = findAnimalById($pdo, $id);
+    apiSuccess(['animal' => $animal], 'Animal cadastrado com sucesso.', 201);
+}
+
+function updateAnimalController(int $id): void
+{
+    $pdo = db();
+    $auth = requireAuth($pdo);
+    requirePermission($auth, 'animais.editar');
+
+    $existing = findAnimalById($pdo, $id);
+    if (!$existing) apiError('Animal não encontrado.', 404);
+
+    $body = getJsonInput();
+    [$errors, $data] = validateAnimalInput($body);
+    if (!empty($errors)) apiError('Dados inválidos.', 422, $errors);
+
+    updateAnimal($pdo, $id, $data);
+    $animal = findAnimalById($pdo, $id);
+    apiSuccess(['animal' => $animal], 'Animal atualizado com sucesso.');
+}

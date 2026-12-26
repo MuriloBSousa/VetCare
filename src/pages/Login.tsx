@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { PawPrint, Lock, Mail, Eye, EyeOff } from 'lucide-react'
 import { login } from '../services/auth'
 import { errorMessage } from '../components/ui'
@@ -10,10 +10,10 @@ export function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(''); setLoading(true)
-    try { login(email, senha) }
+    try { await login(email, senha) }
     catch (err) { setError(errorMessage(err)) }
     finally { setLoading(false) }
   }

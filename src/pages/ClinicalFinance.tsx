@@ -1,28 +1,55 @@
-import { useState } from 'react'
-import { ClipboardList, Eye, X } from 'lucide-react'
-import { useDatabase } from '../hooks/useDatabase'
-import { Badge, Empty, Pagination, SearchBox, type NoticeFn } from '../components/ui'
-import { Editor } from '../components/Editor'
-import { cancelPayment, paidVisit, totalVisit } from '../services/domain'
-import { date, money, normalize } from '../utils/format'
+import { useEffect, useState } from "react"
+import { Eye, X } from "lucide-react"
+import { Badge, Empty, SearchBox, errorMessage, type NoticeFn } from "../components/ui"
+import { apiListProntuarios } from "../services/prontuariosApi"
+import { apiListPagamentos, apiCreatePagamento, apiCancelarPagamento } from "../services/financeiroApi"
+import { apiListAtendimentos } from "../services/atendimentosApi"
+import { date, money, normalize } from "../utils/format"
+
 export function Records({openVisit,animalId}:{openVisit:(id:string)=>void;animalId?:string}) {
- const db=useDatabase(),[search,setSearch]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[page,setPage]=useState(0)
- const rows=db.prontuarios.filter(p=>(!animalId||p.animalId===animalId)&&(!from||p.data>=from)&&(!to||p.data<=to)&&normalize(db.animais.find(a=>a.id===p.animalId)?.nome??'').includes(normalize(search))).sort((a,b)=>b.data.localeCompare(a.data))
- const currentPage=Math.min(page,Math.max(0,Math.ceil(rows.length/12)-1))
- return <><div className="page-heading"><div><div className="eyebrow">ROTINA CLÍNICA</div><h1>Prontuários</h1><p>Histórico clínico dos pacientes, organizado por data.</p></div></div><section className="panel"><div className="table-toolbar"><SearchBox value={search} onChange={setSearch} placeholder="Buscar animal..."/><input type="date" value={from} onChange={e=>setFrom(e.target.value)} aria-label="Data inicial"/><input type="date" value={to} onChange={e=>setTo(e.target.value)} aria-label="Data final"/></div>
- {rows.length?<div className="table-scroll"><table><thead><tr><th>Animal</th><th>Data</th><th>Queixa</th><th>Diagnóstico</th><th></th></tr></thead><tbody>{rows.slice(currentPage*12,currentPage*12+12).map(p=><tr key={p.id}><td className="strong">{db.animais.find(a=>a.id===p.animalId)?.nome}</td><td>{date(p.data)}</td><td>{p.queixa||'—'}</td><td>{p.diagnostico||'—'}</td><td><button className="btn secondary" onClick={()=>openVisit(p.atendimentoId)}><ClipboardList size={16}/> Abrir</button></td></tr>)}</tbody></table></div>:<Empty title="Nenhum prontuário" text="Registre informações clínicas dentro de um atendimento."/>}<Pagination page={currentPage} total={rows.length} onChange={setPage}/></section></>
-}
-export function Finance({notify,openVisit}:{notify:NoticeFn;openVisit:(id:string)=>void}) {
- const db=useDatabase(),[from,setFrom]=useState(''),[to,setTo]=useState(''),[cancel,setCancel]=useState('')
- const payments=db.pagamentos.filter(p=>(!from||date(p.data,'yyyy-MM-dd')>=from)&&(!to||date(p.data,'yyyy-MM-dd')<=to)).sort((a,b)=>b.data.localeCompare(a.data))
- const visits=db.atendimentos.filter(v=>(!from||date(v.inicio,'yyyy-MM-dd')>=from)&&(!to||date(v.inicio,'yyyy-MM-dd')<=to))
- const received=payments.filter(p=>p.status==='pago').reduce((s,p)=>s+p.valor,0)
- const balance=visits.reduce((s,v)=>s+Math.max(0,totalVisit(db,v.id)-paidVisit(db,v.id)),0)
- return <><div className="page-heading"><div><div className="eyebrow">GESTÃO</div><h1>Financeiro</h1><p>Controle pagamentos e valores em aberto por atendimento.</p></div></div>
- <div className="metrics two"><div className="metric-card"><div className="metric-label">Recebido no período</div><div className="metric-value">{money(received)}</div></div><div className="metric-card"><div className="metric-label">Saldo dos atendimentos</div><div className="metric-value">{money(balance)}</div></div></div>
- <section className="panel"><div className="table-toolbar"><h2>Pagamentos</h2><input type="date" value={from} onChange={e=>setFrom(e.target.value)} aria-label="Data inicial"/><input type="date" value={to} onChange={e=>setTo(e.target.value)} aria-label="Data final"/></div>
- {payments.length?<div className="table-scroll"><table><thead><tr><th>Animal</th><th>Data</th><th>Forma</th><th>Valor</th><th>Status</th><th></th></tr></thead><tbody>{payments.map(p=>{const v=db.atendimentos.find(x=>x.id===p.atendimentoId);return <tr key={p.id}><td>{db.animais.find(a=>a.id===v?.animalId)?.nome}</td><td>{date(p.data)}</td><td>{p.forma}</td><td className="strong">{money(p.valor)}</td><td><Badge value={p.status}/></td><td><div className="row-actions"><button className="icon-btn" title="Abrir atendimento" onClick={()=>openVisit(p.atendimentoId)}><Eye size={17}/></button>{p.status==='pago'&&<button className="icon-btn danger" title="Cancelar pagamento" onClick={()=>setCancel(p.id)}><X size={17}/></button>}</div></td></tr>})}</tbody></table></div>:<Empty/>}</section>
- <section className="panel spaced"><div className="panel-heading"><h2>Valores em aberto</h2></div>{visits.filter(v=>totalVisit(db,v.id)>paidVisit(db,v.id)).map(v=><div className="line-item" key={v.id}><span>{db.animais.find(a=>a.id===v.animalId)?.nome} · {date(v.inicio)}</span><button className="btn secondary" onClick={()=>openVisit(v.id)}>{money(totalVisit(db,v.id)-paidVisit(db,v.id))} · Abrir</button></div>)}{balance===0&&<Empty title="Sem valores em aberto" text="Os saldos pendentes aparecerão aqui."/>}</section>
- {cancel&&<Editor title="Cancelar pagamento" description="O registro será preservado com a justificativa." fields={[{key:'reason',label:'Justificativa',type:'textarea',required:true,full:true}]} initial={{reason:''}} onClose={()=>setCancel('')} onSave={v=>{cancelPayment(cancel,v.reason);notify('Pagamento cancelado.')}}/>}</>
+ const [items,setItems]=useState<any[]>([])
+ const [search,setSearch]=useState("")
+ const [loading,setLoading]=useState(true)
+ useEffect(()=>{ (async()=>{ try{ setItems(await apiListProntuarios(animalId)) }catch(e){ console.error(e) } finally{ setLoading(false) } })() },[animalId])
+ const rows = items.filter(p=>normalize([p.animal_nome,p.diagnostico,p.queixa].join(" ")).includes(normalize(search)))
+ return <><div className="page-heading"><div><div className="eyebrow">ROTINA CLINICA</div><h1>Prontuarios</h1><p>Historico clinico dos pacientes (API).</p></div></div>
+ <section className="panel"><div className="table-toolbar"><SearchBox value={search} onChange={setSearch} placeholder="Buscar animal, queixa ou diagnostico..."/><span className="count">{loading?"Carregando...":`${rows.length} registros`}</span></div>
+ {rows.length?<div className="table-scroll"><table><thead><tr><th>Data</th><th>Animal</th><th>Veterinario</th><th>Queixa</th><th>Diagnostico</th><th>Acoes</th></tr></thead><tbody>{rows.map(p=><tr key={p.id}><td className="strong">{date(p.data_atendimento)}</td><td>{p.animal_nome}</td><td>{p.veterinario_nome}</td><td>{p.queixa||"-"}</td><td>{p.diagnostico||"-"}</td><td><button className="icon-btn" title="Abrir atendimento" onClick={()=>openVisit(String(p.atendimento_id))}><Eye size={17}/></button></td></tr>)}</tbody></table></div>:<Empty title="Nenhum prontuario" text="Os prontuarios salvos nos atendimentos aparecerao aqui."/>}</section></>
 }
 
+export function Finance({notify}:{notify:NoticeFn;openVisit?:(id:string)=>void}) {
+ const [items,setItems]=useState<any[]>([])
+ const [atendimentos,setAtendimentos]=useState<any[]>([])
+ const [loading,setLoading]=useState(true)
+ const [search,setSearch]=useState("")
+ const [showForm,setShowForm]=useState(false)
+ const [form,setForm]=useState<any>({atendimento_id:"",valor:"",forma:"pix",status:"pago"})
+ const [cancelId,setCancelId]=useState<number|null>(null)
+ const [just,setJust]=useState("")
+
+ async function load(){
+  try{ setLoading(true); const [p,a]=await Promise.all([apiListPagamentos(), apiListAtendimentos()]); setItems(p); setAtendimentos(a) }catch(e){ notify(errorMessage(e),true) } finally{ setLoading(false) }
+ }
+ useEffect(()=>{ void load() },[])
+ const rows = items.filter(p=>normalize([p.animal_nome,p.tutor_nome,p.forma,p.status].join(" ")).includes(normalize(search)))
+
+ return <><div className="page-heading"><div><div className="eyebrow">GESTAO</div><h1>Financeiro</h1><p>Pagamentos registrados pela API.</p></div><button className="btn primary" onClick={()=>setShowForm(true)}>Registrar pagamento</button></div>
+ <section className="panel"><div className="table-toolbar"><SearchBox value={search} onChange={setSearch} placeholder="Buscar pagamento..."/><span className="count">{loading?"Carregando...":`${rows.length} registros`}</span></div>
+ {rows.length?<div className="table-scroll"><table><thead><tr><th>Data</th><th>Animal</th><th>Tutor</th><th>Valor</th><th>Forma</th><th>Status</th><th>Acoes</th></tr></thead><tbody>{rows.map(p=><tr key={p.id}><td className="strong">{date(p.created_at,"dd/MM/yyyy HH:mm")}</td><td>{p.animal_nome||"-"}</td><td>{p.tutor_nome||"-"}</td><td>{money(Number(p.valor||0))}</td><td>{p.forma}</td><td><Badge value={p.status}/></td><td>{(p.status==="pago"||p.status==="pendente") && <button className="icon-btn danger" title="Cancelar" onClick={()=>{setCancelId(p.id); setJust("")}}><X size={17}/></button>}</td></tr>)}</tbody></table></div>:<Empty title="Nenhum pagamento" text="Registre um pagamento."/>}</section>
+
+ {showForm && <div className="modal-backdrop"><div className="modal"><div className="modal-header"><div><h2>Registrar pagamento</h2><p>Informe os dados do pagamento.</p></div><button className="icon-btn" onClick={()=>setShowForm(false)}><X size={18}/></button></div>
+ <form onSubmit={async(e)=>{e.preventDefault(); try{ await apiCreatePagamento({atendimento_id:Number(form.atendimento_id), valor:Number(form.valor), forma:form.forma, status:form.status}); notify("Pagamento registrado."); setShowForm(false); setForm({atendimento_id:"",valor:"",forma:"pix",status:"pago"}); await load() }catch(err){ notify(errorMessage(err),true) } }}>
+ <div className="form-grid">
+  <label className="field full"><span>Atendimento</span><select value={form.atendimento_id} onChange={e=>setForm({...form,atendimento_id:e.target.value})} required><option value="">Selecione</option>{atendimentos.map((a:any)=><option key={a.id} value={a.id}>#{a.id} - {a.animal_nome} ({a.tutor_nome})</option>)}</select></label>
+  <label className="field"><span>Valor</span><input type="number" min="0" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})} required /></label>
+  <label className="field"><span>Forma</span><select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="pix">PIX</option><option value="dinheiro">Dinheiro</option><option value="cartao_credito">Cartao credito</option><option value="cartao_debito">Cartao debito</option><option value="outro">Outro</option></select></label>
+  <label className="field"><span>Status</span><select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}><option value="pago">Pago</option><option value="pendente">Pendente</option></select></label>
+ </div>
+ <div className="modal-actions"><button type="button" className="btn secondary" onClick={()=>setShowForm(false)}>Cancelar</button><button className="btn primary">Salvar</button></div>
+ </form></div></div>}
+
+ {cancelId && <div className="modal-backdrop"><div className="modal"><div className="modal-header"><div><h2>Cancelar pagamento</h2><p>Informe a justificativa.</p></div></div>
+ <label className="field full"><span>Justificativa</span><textarea value={just} onChange={e=>setJust(e.target.value)} /></label>
+ <div className="modal-actions"><button className="btn secondary" onClick={()=>setCancelId(null)}>Voltar</button><button className="btn destructive" onClick={async()=>{ try{ await apiCancelarPagamento(cancelId, just || "Cancelado pelo usuario"); notify("Pagamento cancelado."); setCancelId(null); await load() }catch(e){ notify(errorMessage(e),true) } }}>Cancelar pagamento</button></div>
+ </div></div>}
+ </> }

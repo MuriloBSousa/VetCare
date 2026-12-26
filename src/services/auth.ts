@@ -1,65 +1,98 @@
-﻿import { commit, snapshot } from './storage'
-import type { Usuario } from '../types'
-import { base } from '../types'
+import { api, getToken, setToken } from './api'
+import type { Usuario, Perfil } from '../types'
 
-const SESSION_KEY = 'vetcare.session.v1'
+const USER_KEY = 'vetcare.session.user'
 const listeners = new Set<() => void>()
-let currentUserId: string | null = readSession()
+let currentUser: Usuario | null = readUser()
 
-function readSession() {
- try { return localStorage.getItem(SESSION_KEY) } catch { return null }
+function readUser(): Usuario | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY)
+    return raw ? JSON.parse(raw) as Usuario : null
+  } catch { return null }
 }
-function writeSession(id: string | null) {
- try { if (id) localStorage.setItem(SESSION_KEY, id); else localStorage.removeItem(SESSION_KEY) } catch { /* ignore */ }
+function writeUser(user: Usuario | null) {
+  try {
+    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user))
+    else localStorage.removeItem(USER_KEY)
+  } catch {}
+}
+function notify() { listeners.forEach(fn => fn()) }
+
+function mapUser(apiUser: any): Usuario {
+  const roleSlug = (apiUser?.papeis?.[0]?.slug ?? 'tutor') as Perfil
+  return {
+    id: String(apiUser.id),
+    createdAt: apiUser.created_at ?? new Date().toISOString(),
+    nome: apiUser.nome ?? '',
+    email: apiUser.email ?? '',
+    senha: '',
+    telefone: apiUser.telefone ?? '',
+    cpf: apiUser.cpf ?? '',
+    perfil: roleSlug,
+    ativo: !!apiUser.ativo,
+    crmv: '',
+    especialidade: '',
+    endereco: '',
+    cidade: '',
+    tutorId: '',
+    cargo: '',
+  }
 }
 
 export function subscribeAuth(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn) } }
-function notify() { listeners.forEach(fn => fn()) }
 
 export function getSessionUser(): Usuario | null {
-  const db = snapshot()
-  if (!currentUserId) return null
-  const user = db.usuarios.find(u => u.id === currentUserId) ?? null
-  if (!user || !user.ativo) return null
-  return user
+  return currentUser
 }
 
-export function login(email: string, senha: string): Usuario {
-  const db = snapshot()
-  const user = db.usuarios.find(u => u.email.trim().toLowerCase() === email.trim().toLowerCase())
-  if (!user || user.senha !== senha) throw new Error('E-mail ou senha inválidos.')
-  if (!user.ativo) throw new Error('Este perfil está inativo. Procure o administrador.')
-  currentUserId = user.id
-  writeSession(user.id)
-  logAudit(user, 'Login', 'sistema', '', 'Acesso realizado no sistema.')
-  notify()
-  return user
-}
-
-export function logout() {
-  const user = getSessionUser()
-  if (user) logAudit(user, 'Logout', 'sistema', '', 'Saiu do sistema.')
-  currentUserId = null
-  writeSession(null)
-  notify()
-}
-
-export function logAudit(actor: Pick<Usuario,'id'|'nome'> | null, acao: string, entidade: string, entidadeId: string, detalhes: string) {
-  const who = actor ?? { id: 'sistema', nome: 'Sistema' }
-  commit(db => {
-    db.auditoria.unshift({
-      ...base(),
-      usuarioId: who.id,
-      usuarioNome: who.nome,
-      acao,
-      entidade,
-      entidadeId,
-      detalhes,
-      data: new Date().toISOString(),
-    })
+export async function login(email: string, senha: string): Promise<Usuario> {
+  const res = await api<{ data: { token: string; user: any } }>('/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, senha }),
   })
+  setToken(res.data.token)
+  currentUser = mapUser(res.data.user)
+  writeUser(currentUser)
+  notify()
+  return currentUser
+}
+
+export async function logout(): Promise<void> {
+  try {
+    if (getToken()) await api('/logout', { method: 'POST' })
+  } catch {
+    // mesmo se falhar, limpa sessão local
+  }
+  setToken(null)
+  currentUser = null
+  writeUser(null)
+  notify()
+}
+
+export async function refreshMe(): Promise<void> {
+  if (!getToken()) return
+  try {
+    const res = await api<{ data: { user: any } }>('/me')
+    currentUser = mapUser(res.data.user)
+    writeUser(currentUser)
+    notify()
+  } catch {
+    setToken(null)
+    currentUser = null
+    writeUser(null)
+    notify()
+  }
+}
+
+// Compatibilidade: auditoria agora é registrada no backend
+export function logAudit(_actor: Pick<Usuario,'id'|'nome'> | null, _acao: string, _entidade: string, _entidadeId: string, _detalhes: string) {
+  return
 }
 
 export function requireAdmin(actor: Usuario | null): asserts actor is Usuario {
   if (!actor || actor.perfil !== 'admin') throw new Error('Apenas o administrador pode realizar esta ação.')
 }
+
+// tenta sincronizar sessão ao carregar
+void refreshMe()
