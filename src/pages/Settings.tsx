@@ -1,26 +1,68 @@
-import { useState } from 'react'
-import { Settings2, Clock, PawPrint, Database, Download, RotateCcw, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Settings2, Clock, PawPrint, Database, Download, RotateCcw } from 'lucide-react'
 import { useDatabase } from '../hooks/useDatabase'
 import { Editor } from '../components/Editor'
-import { Modal, Empty, errorMessage, type NoticeFn } from '../components/ui'
+import { Modal, errorMêssage, type NoticeFn } from '../components/ui'
 import { RegistryPage } from './Registries'
-import { commit, exportData, reset } from '../services/storage'
-import { base } from '../types'
+import { exportData, reset } from '../services/storage'
+import { apiGetConfiguracoes, apiUpdateConfiguracoes } from '../services/catalogoApi'
+
 export function Settings({notify}:{notify:NoticeFn}) {
- const db=useDatabase(),[tab,setTab]=useState('clinica'),[edit,setEdit]=useState(''),[resetMode,setResetMode]=useState<'demo'|'blank'|null>(null)
- const weekdays=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado']
- const download=()=>{const url=URL.createObjectURL(new Blob([exportData()],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='vetcare-backup.json';a.click();URL.revokeObjectURL(url);notify('Cópia exportada.')}
- return <><div className="page-heading"><div><div className="eyebrow">GESTÃO</div><h1>Configurações</h1><p>Configure a clínica e os cadastros auxiliares.</p></div></div>
- <div className="tabs">{[['clinica','Clínica',Settings2],['horarios','Expediente',Clock],['especies','Espécies',PawPrint],['racas','Raças',PawPrint],['veterinarios','Veterinários',Settings2],['dados','Dados locais',Database]].map(([id,label,Icon])=>{const I=Icon as typeof Clock;return <button className={tab===id?'active':''} key={String(id)} onClick={()=>setTab(String(id))}><I size={16}/>{String(label)}</button>})}</div>
- {tab==='clinica'&&<section className="panel"><div className="panel-heading"><div><h2>Dados da clínica</h2><p>Informações e regras gerais de agendamento.</p></div><button className="btn secondary" onClick={()=>setEdit('config')}>Editar</button></div>
- <div className="detail-grid">{[['Nome',db.config.clinica],['Telefone',db.config.telefone],['Endereço',db.config.endereco],['Antecedência mínima',db.config.antecedencia+' minutos'],['Duração padrão',db.config.duracao+' minutos']].map(([k,v])=><div key={k}><small>{k}</small><strong>{v||'Não informado'}</strong></div>)}</div></section>}
- {tab==='horarios'&&<section className="panel"><div className="panel-heading"><div><h2>Horários de funcionamento</h2><p>Cadastre várias faixas por dia e profissional.</p></div><button className="btn primary" onClick={()=>setEdit('horario')}><Plus size={16}/> Nova faixa</button></div>
- {db.horarios.length?db.horarios.slice().sort((a,b)=>a.dia-b.dia||a.inicio.localeCompare(b.inicio)).map(h=><div className="line-item" key={h.id}><span><strong>{weekdays[h.dia]}</strong> · {h.inicio}–{h.fim} · {db.veterinarios.find(v=>v.id===h.veterinarioId)?.nome}</span><div className="row-actions"><button className="btn secondary" onClick={()=>setEdit(h.id)}>Editar</button><button className="icon-btn danger" title="Excluir faixa" onClick={()=>{if(window.confirm('Excluir esta faixa?')){try{commit(d=>{d.horarios=d.horarios.filter(x=>x.id!==h.id)});notify('Faixa excluída.')}catch(e){notify(errorMessage(e),true)}}}}><Trash2 size={16}/></button></div></div>):<Empty/>}</section>}
+ const db=useDatabase()
+ const [tab,setTab]=useState('clinica')
+ const [edit,setEdit]=useState('')
+ const [resetMode,setResetMode]=useState<'demo'|'blank'|null>(null)
+ const [configMap,setConfigMap]=useState<Record<string,string>>({})
+ const [loadingCfg,setLoadingCfg]=useState(true)
+
+ async function loadConfig(){
+  try{ setLoadingCfg(true); const r = await apiGetConfiguracoes(); setConfigMap(r.config || {}) }
+  catch(e){ notify(errorMêssage(e), true) }
+  finally{ setLoadingCfg(false) }
+ }
+ useEffect(()=>{ void loadConfig() },[])
+
+ const cfg = {
+  clinica: configMap['clinica.nome'] || db.config.clinica || '',
+  cnpj: configMap['clinica.cnpj'] || '',
+  telefone: configMap['clinica.telefone'] || db.config.telefone || '',
+  email: configMap['clinica.email'] || '',
+  endereco: configMap['clinica.endereco'] || db.config.endereco || '',
+  abertura: configMap['agenda.hora_abertura'] || '08:00',
+  fechamento: configMap['agenda.hora_fechamento'] || '18:00',
+  duracao: configMap['agenda.duracao_padrao_minutos'] || String(db.config.duracao || 30),
+ }
+
+ const download=()=>{const url=URL.createObjectURL(new Blob([exportData()],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='vetcare-backup.json';a.click();URL.revokeObjectURL(url);notify('Copia exportada.')}
+
+ return <><div className="page-heading"><div><div className="eyebrow">GESTAO</div><h1>Configuracoes</h1><p>Configure a clinica e os cadastros auxiliares.</p></div></div>
+ <div className="tabs">{[['clinica','Clínica',Settings2],['especies','Espécies',PawPrint],['racas','Raças',PawPrint],['veterinarios','Veterinários',Settings2],['dados','Dados locais',Database]].map(([id,label,Icon])=>{const I=Icon as typeof Clock;return <button className={tab===id?'active':''} key={String(id)} onClick={()=>setTab(String(id))}><I size={16}/>{String(label)}</button>})}</div>
+
+ {tab==='clinica'&&<section className="panel"><div className="panel-heading"><div><h2>Dados da clinica</h2><p>Informacoes gerais e agenda (salvas no banco via API).</p></div><button className="btn secondary" onClick={()=>setEdit('config')}>Editar</button></div>
+ {loadingCfg ? <p className="muted">Carregando configuracoes...</p> : <div className="detail-grid">{[
+  ['Nome',cfg.clinica],['CNPJ',cfg.cnpj],['Telefone',cfg.telefone],['E-mail',cfg.email],['Endereço',cfg.endereco],
+  ['Abertura',cfg.abertura],['Fechamento',cfg.fechamento],['Duracao padrao',cfg.duracao + ' minutos']
+ ].map(([k,v])=><div key={k}><small>{k}</small><strong>{v||'Não informado'}</strong></div>)}</div>}
+ </section>}
+
  {(tab==='especies'||tab==='racas'||tab==='veterinarios')&&<RegistryPage key={tab} table={tab} notify={notify}/>}
- {tab==='dados'&&<section className="panel"><div className="panel-heading"><div><h2>Armazenamento local</h2><p>Os dados ficam neste navegador. Use apenas informações fictícias.</p></div></div><div className="settings-actions"><button className="btn secondary" onClick={download}><Download size={17}/> Exportar cópia JSON</button><button className="btn secondary" onClick={()=>setResetMode('demo')}><RotateCcw size={17}/> Restaurar demonstração</button><button className="btn destructive" onClick={()=>setResetMode('blank')}>Limpar registros locais</button></div></section>}
- {edit==='config'&&<Editor title="Editar dados da clínica" fields={[{key:'clinica',label:'Nome da clínica',required:true,full:true},{key:'telefone',label:'Telefone',mask:'phone'},{key:'endereco',label:'Endereço'},{key:'antecedencia',label:'Antecedência mínima (min)',type:'number',min:60},{key:'duracao',label:'Duração padrão (min)',type:'number',min:1}]} initial={{...db.config}} onClose={()=>setEdit('')} onSave={v=>{commit(d=>{d.config={...d.config,...v}});notify('Configurações salvas.')}}/>}
- {(edit==='horario'||db.horarios.some(h=>h.id===edit))&&(()=>{const h=db.horarios.find(x=>x.id===edit);return <Editor title={h?'Editar faixa':'Nova faixa'} fields={[{key:'veterinarioId',label:'Veterinário',type:'select',required:true,options:db.veterinarios.map(v=>({value:v.id,label:v.nome}))},{key:'dia',label:'Dia',type:'select',required:true,options:weekdays.map((d,i)=>({value:String(i),label:d}))},{key:'inicio',label:'Início',type:'time',required:true},{key:'fim',label:'Fim',type:'time',required:true}]} initial={h?{...h,dia:String(h.dia)}:{veterinarioId:db.veterinarios[0]?.id??'',dia:'1',inicio:'10:00',fim:'22:00'}} onClose={()=>setEdit('')} onSave={v=>{if(v.fim<=v.inicio)throw new Error('O fim deve ser posterior ao início.');commit(d=>{if(d.horarios.some(x=>x.id!==h?.id&&x.veterinarioId===v.veterinarioId&&x.dia===Number(v.dia)&&v.inicio<x.fim&&v.fim>x.inicio))throw new Error('Esta faixa se sobrepõe a outra.');const row={...(h??base()),veterinarioId:String(v.veterinarioId),inicio:String(v.inicio),fim:String(v.fim),dia:Number(v.dia)};d.horarios=h?d.horarios.map(x=>x.id===h.id?row:x):[...d.horarios,row]});notify('Faixa salva.')}}/>})()}
- {resetMode&&<Modal title={resetMode==='demo'?'Restaurar demonstração?':'Limpar registros locais?'} description="Todos os dados atuais deste navegador serão substituídos. Exporte uma cópia antes se precisar preservá-los." onClose={()=>setResetMode(null)}><div className="modal-actions"><button className="btn secondary" onClick={()=>setResetMode(null)}>Cancelar</button><button className="btn destructive" onClick={()=>{try{reset(resetMode==='demo');notify('Dados locais reiniciados.');setResetMode(null)}catch(e){notify(errorMessage(e),true)}}}>Confirmar</button></div></Modal>}
+
+ {tab==='dados'&&<section className="panel"><div className="panel-heading"><div><h2>Armazenamento local</h2><p>Os dados principais agora usam a API. Esta area ficou apenas para backup/limpeza do cache local antigo.</p></div></div><div className="settings-actions"><button className="btn secondary" onClick={download}><Download size={17}/> Exportar copia JSON</button><button className="btn secondary" onClick={()=>setResetMode('demo')}><RotateCcw size={17}/> Restaurar demonstracao local</button><button className="btn destructive" onClick={()=>setResetMode('blank')}>Limpar registros locais</button></div></section>}
+
+ {edit==='config'&&<Editor title="Editar dados da clinica" fields={[
+  {key:'clinica.nome',label:'Nome da clinica',required:true,full:true},
+  {key:'clinica.cnpj',label:'CNPJ'},
+  {key:'clinica.telefone',label:'Telefone',mask:'phone'},
+  {key:'clinica.email',label:'E-mail',type:'email'},
+  {key:'clinica.endereco',label:'Endereço',full:true},
+  {key:'agenda.hora_abertura',label:'Abertura',type:'time',required:true},
+  {key:'agenda.hora_fechamento',label:'Fechamento',type:'time',required:true},
+  {key:'agenda.duracao_padrao_minutos',label:'Duracao padrao (min)',type:'number',min:1,required:true}
+ ]} initial={{
+  'clinica.nome':cfg.clinica,'clinica.cnpj':cfg.cnpj,'clinica.telefone':cfg.telefone,'clinica.email':cfg.email,'clinica.endereco':cfg.endereco,
+  'agenda.hora_abertura':cfg.abertura,'agenda.hora_fechamento':cfg.fechamento,'agenda.duracao_padrao_minutos':Number(cfg.duracao)
+ }} onClose={()=>setEdit('')} onSave={async(v:any)=>{ try{ await apiUpdateConfiguracoes(v); notify('Configuracoes salvas.'); setEdit(''); await loadConfig() } catch(e){ notify(errorMêssage(e), true) } }}/>}
+
+ {resetMode&&<Modal title={resetMode==='demo'?'Restaurar demonstracao?':'Limpar registros locais?'} description="Isso afeta apenas o armazenamento local deste navegador (nao apaga o banco da API)." onClose={()=>setResetMode(null)}><div className="modal-actions"><button className="btn secondary" onClick={()=>setResetMode(null)}>Cancelar</button><button className="btn destructive" onClick={()=>{try{reset(resetMode==='demo');notify('Dados locais reiniciados.');setResetMode(null)}catch(e){notify(errorMêssage(e),true)}}}>Confirmar</button></div></Modal>}
  </>
 }
-

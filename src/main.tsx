@@ -35,7 +35,7 @@ function Protected() {
  <Route path="/" element={<Dashboard/>}/>
  <Route path="/tutores" element={role!=='tutor' ? <RegistryPage key="tutores" table="tutores" notify={notify}/> : deny}/>
  <Route path="/animais" element={<RegistryPage key="animais" table="animais" notify={notify} openAnimal={role!=='tutor'?openAnimal:undefined} tutorScopeId={role==='tutor'?user.tutorId:undefined}/>}/>
- <Route path="/catalogo" element={role!=='tutor' ? <RegistryPage key="catalogo" table="catalogo" notify={notify}/> : deny}/>
+ <Route path="/catálogo" element={role!=='tutor' ? <RegistryPage key="catálogo" table="catálogo" notify={notify}/> : deny}/>
  <Route path="/agendamentos" element={<Appointments notify={notify} openVisit={setVisit} tutorScopeId={role==='tutor'?user.tutorId:undefined}/>}/>
  <Route path="/agenda" element={role!=='tutor' ? <Calendar notify={notify}/> : deny}/>
  <Route path="/atendimentos" element={role!=='tutor' ? <Visits notify={notify} openVisit={setVisit}/> : deny}/>

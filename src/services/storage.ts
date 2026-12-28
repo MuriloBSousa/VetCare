@@ -1,7 +1,7 @@
 ﻿import { createSeed } from '../data/seed'
 import type { Database } from '../types'
 const KEY = 'vetcare.local.v2'
-const tables = ['tutores','animais','especies','racas','veterinarios','catalogo','agendamentos','atendimentos','prontuarios','itens','pagamentos','horarios','bloqueios','usuarios','auditoria'] as const
+const tables = ['tutores','animais','especies','racas','veterinarios','catálogo','agendamentos','atendimentos','prontuarios','itens','pagamentos','horarios','bloqueios','usuarios','auditoria'] as const
 export interface StorageAdapter { read(): Database; write(db: Database): void }
 export const localAdapter: StorageAdapter = {
  read() {
@@ -13,7 +13,7 @@ export const localAdapter: StorageAdapter = {
    return createSeed()
   }
   const parsed = JSON.parse(raw) as Database
-  if (parsed.version !== 2 || !parsed.config || !tables.every(k => Array.isArray((parsed as unknown as Record<string,unknown>)[k]))) throw new Error('Os dados locais estão inválidos. Restaure uma cópia ou os dados de demonstração.')
+  if (parsed.version !== 2 || !parsed.config || !tables.every(k => Array.isArray((parsed as unknown as Record<string,unknown>)[k]))) throw new Error('Os dados locais estão invalidos. Restaure uma cópia ou os dados de demonstracao.')
   return parsed
  },
  write(db) { localStorage.setItem(KEY, JSON.stringify(db)) }
@@ -21,7 +21,7 @@ export const localAdapter: StorageAdapter = {
 let current: Database
 let error = ''
 try { current = localAdapter.read(); localAdapter.write(current) }
-catch (e) { current = createSeed(false); error = e instanceof Error ? e.message : 'Não foi possível acessar os dados locais.' }
+catch (e) { current = createSeed(false); error = e instanceof Error ? e.message : 'Nao foi possível acessar os dados locais.' }
 const listeners = new Set<() => void>()
 export const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
 export const snapshot = () => current
@@ -29,19 +29,19 @@ export const storageError = () => error
 if (typeof window !== 'undefined') window.addEventListener('storage', event => {
  if (event.key !== KEY) return
  try { current = localAdapter.read(); error = '' }
- catch (e) { error = e instanceof Error ? e.message : 'Não foi possível ler os dados locais.' }
+ catch (e) { error = e instanceof Error ? e.message : 'Nao foi possível ler os dados locais.' }
  listeners.forEach(fn => fn())
 })
 export function commit(change: (db: Database) => void, replace?: Database) {
  const next = structuredClone(replace ?? current)
  change(next)
- try { localAdapter.write(next) } catch { throw new Error('Não foi possível salvar. Verifique o espaço e as configurações do navegador.') }
+ try { localAdapter.write(next) } catch { throw new Error('Nao foi possível salvar. Verifique o espaço e as configuracoes do navegador.') }
  current = next; error = ''; listeners.forEach(fn => fn())
 }
 export function reset(demo: boolean) { commit(() => {}, createSeed(demo)) }
 export function exportData() { return JSON.stringify(current, null, 2) }
 export function importData(text: string) {
  const db = JSON.parse(text) as Database
- if (db.version !== 2 || !db.config || !tables.every(k => Array.isArray((db as unknown as Record<string,unknown>)[k]))) throw new Error('Arquivo de dados inválido.')
+ if (db.version !== 2 || !db.config || !tables.every(k => Array.isArray((db as unknown as Record<string,unknown>)[k]))) throw new Error('Arquivo de dados invalido.')
  commit(() => {}, db)
 }

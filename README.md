@@ -1,10 +1,11 @@
-﻿# VetCare
+# VetCare
 
 Sistema web para gestão de clínica veterinária, com foco em organização de cadastros, rotina clínica, agendamentos e controle financeiro.
 
-O projeto evoluiu em duas etapas:
+O projeto evoluiu em etapas:
 - **v1.0.0 (front-end):** aplicação React + TypeScript com persistência local (LocalStorage), login por perfil e módulos administrativos.
-- **v2 (em evolução):** backend em **PHP + MySQL** (RBAC) e integração do front com a API.
+- **v2.0.0:** backend em **PHP + MySQL** (RBAC) e integração do front com a API (módulos principais).
+- **v2.1.0:** conclusão da migração dos cadastros/configurações para API, ajustes de RBAC/auditoria e melhorias no dashboard.
 
 ---
 

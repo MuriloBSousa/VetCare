@@ -34,7 +34,7 @@ export function Calendar({notify}:{notify:NoticeFn; openVisit?: (id:string)=>voi
     {!loading && keys.length ? <div className="stack-list">
       {keys.map(k=> <div key={k} className="panel" style={{padding:16}}>
         <h3 style={{marginBottom:10}}>{date(k,'dd/MM/yyyy')}</h3>
-        <div className="table-scroll"><table><thead><tr><th>Horario</th><th>Animal</th><th>Tutor</th><th>Veterinario</th><th>Servico</th><th>Status</th></tr></thead>
+        <div className="table-scroll"><table><thead><tr><th>Horário</th><th>Animal</th><th>Tutor</th><th>Veterinário</th><th>Serviço</th><th>Status</th></tr></thead>
         <tbody>{groups[k].map((a:any)=><tr key={a.id}><td className="strong">{date(a.inicio_em,'HH:mm')}</td><td>{a.animal_nome}</td><td>{a.tutor_nome}</td><td>{a.veterinario_nome}</td><td>{a.servico_nome}</td><td><Badge value={a.status}/></td></tr>)}</tbody></table></div>
       </div>)}
     </div> : (!loading ? <Empty title="Nenhum agendamento" text="Nao ha agendamentos para os filtros selecionados." /> : <div className="empty"><p>Carregando agenda...</p></div>)}

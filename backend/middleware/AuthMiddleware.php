@@ -55,6 +55,8 @@ function requireRole(array $auth, array $allowedSlugs): void
 
 function requirePermission(array $auth, string $permission): void
 {
+    $roles = array_map(fn($r) => $r['slug'] ?? '', $auth['roles'] ?? []);
+    if (in_array('admin', $roles, true)) return; // admin tem acesso total
     $permissions = $auth['permissions'] ?? [];
     if (!in_array($permission, $permissions, true)) {
         apiError('Você não tem permissão para esta ação.', 403, [

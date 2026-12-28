@@ -1,4 +1,4 @@
-﻿import type { Database, Entity, Usuario, Auditoria } from '../types'
+﻿import type { Database, Entity, Usuário, Auditoria } from '../types'
 import { addDays, setHours, setMinutes, startOfDay, subDays } from 'date-fns'
 
 export function createSeed(demo = true): Database {
@@ -6,7 +6,7 @@ export function createSeed(demo = true): Database {
  const e = (id: string): Entity => ({ id, createdAt: now.toISOString() })
  const at = (day: number, hour: number, min = 0) => setMinutes(setHours(startOfDay(addDays(now, day)), hour), min).toISOString()
  const especies = ['Cachorro', 'Gato', 'Ave', 'Roedor', 'Réptil', 'Outros'].map((nome, i) => ({ ...e('esp'+i), nome, ativo: true }))
- const racas = [['Labrador','Poodle','Vira-lata'],['Siamês','Sem raça definida']].flatMap((names,i) => names.map((nome,j) => ({ ...e('r'+i+j), nome, especieId:'esp'+i, ativo:true })))
+ const racas = [['Labrador','Poodle','Vira-lata'],['Siames','Sem raca definida']].flatMap((names,i) => names.map((nome,j) => ({ ...e('r'+i+j), nome, especieId:'esp'+i, ativo:true })))
  const veterinarios = [
   { ...e('vet1'), nome: 'Dra. Ana Beatriz Souza' },
   { ...e('vet2'), nome: 'Dr. Carlos Henrique Lima' },
@@ -15,21 +15,21 @@ export function createSeed(demo = true): Database {
   ...Array.from({length:5},(_,i)=>({ ...e('h1'+i), veterinarioId:'vet1', dia:i+1, inicio:'08:00', fim:'18:00' })),
   ...Array.from({length:5},(_,i)=>({ ...e('h2'+i), veterinarioId:'vet2', dia:i+1, inicio:'10:00', fim:'20:00' })),
  ]
- const baseUser = (id:string, nome:string, email:string, perfil:Usuario['perfil'], extra:Partial<Usuario>={}): Usuario => ({
+ const baseUser = (id:string, nome:string, email:string, perfil:Usuário['perfil'], extra:Partial<Usuário>={}): Usuário => ({
   ...e(id), nome, email, senha:'123456', telefone:'(11) 90000-0000', cpf:'000.000.000-00', perfil, ativo:true,
   crmv:'', especialidade:'', endereco:'', cidade:'', tutorId:'', cargo:'', ...extra
  })
 
  const db: Database = {
   version:2, demo, especies, racas, veterinarios, horarios,
-  tutores:[], animais:[], catalogo:[], agendamentos:[], atendimentos:[], prontuarios:[], itens:[], pagamentos:[], bloqueios:[],
+  tutores:[], animais:[], catálogo:[], agendamentos:[], atendimentos:[], prontuarios:[], itens:[], pagamentos:[], bloqueios:[],
   usuarios:[], auditoria:[],
   config:{clinica:'VetCare',telefone:'(11) 3456-7890',endereco:'Rua das Acácias, 120 - São Paulo/SP',antecedencia:60,duracao:30}
  }
 
  if (!demo) {
   // minimal admin so the system is usable
-  db.usuarios = [baseUser('u-admin','Administrador','admin@vetcare.com','admin',{telefone:'(11) 99999-0001',cpf:'111.111.111-11',cargo:'Gestor da clínica'})]
+  db.usuarios = [baseUser('u-admin','Administrador','admin@vetcare.com','admin',{telefone:'(11) 99999-0001',cpf:'111.111.111-11',cargo:'Gestor da clinica'})]
   return db
  }
 
@@ -53,10 +53,10 @@ export function createSeed(demo = true): Database {
   { ...e('a7'), nome:'Oliver', tutorId:'t0', especieId:'esp0', racaId:'r01', sexo:'macho',         nascimento:subDays(now,2000).toISOString().slice(0,10), peso:9.4,  cor:'Marrom',    observacoes:'', alergias:'' },
  ]
 
- db.catalogo = [
-  { ...e('c0'), nome:'Consulta veterinária',     categoria:'Clínica',      descricao:'Avaliação clínica geral.',                    tipo:'servico', preco:150, duracao:30, ativo:true },
-  { ...e('c1'), nome:'Vacinação',                categoria:'Preventivo',   descricao:'Aplicação de vacina conforme protocolo.',      tipo:'servico', preco:95,  duracao:20, ativo:true },
-  { ...e('c2'), nome:'Retorno clínico',          categoria:'Clínica',      descricao:'Reavaliação pós-atendimento.',                 tipo:'servico', preco:90,  duracao:20, ativo:true },
+ db.catálogo = [
+  { ...e('c0'), nome:'Consulta veterinária',     categoria:'Clínica',      descricao:'Avaliacao clinica geral.',                    tipo:'servico', preco:150, duracao:30, ativo:true },
+  { ...e('c1'), nome:'Vacinacao',                categoria:'Preventivo',   descricao:'Aplicacao de vacina conforme protocolo.',      tipo:'servico', preco:95,  duracao:20, ativo:true },
+  { ...e('c2'), nome:'Retorno clínico',          categoria:'Clínica',      descricao:'Reavaliacao pós-atendimento.',                 tipo:'servico', preco:90,  duracao:20, ativo:true },
   { ...e('c3'), nome:'Curativo',                 categoria:'Procedimento', descricao:'Limpeza e curativo de lesão.',                 tipo:'servico', preco:75,  duracao:30, ativo:true },
   { ...e('c4'), nome:'Banho e tosa',             categoria:'Estética',     descricao:'Higiene e tosa higiênica.',                    tipo:'servico', preco:80,  duracao:60, ativo:true },
   { ...e('c5'), nome:'Antipulgas (unidade)',     categoria:'Farmácia',     descricao:'Pipeta antipulgas para cães/gatos.',            tipo:'produto', preco:65,  duracao:0,  ativo:true },
@@ -68,24 +68,24 @@ export function createSeed(demo = true): Database {
   { ...e('ag2'), tutorId:'t2', animalId:'a2', veterinarioId:'vet2', servicoId:'c1', inicio:at(0,16,0),  duracao:20, motivo:'Vacina anual (V10)',          observacoes:'', status:'pendente' },
   { ...e('ag3'), tutorId:'t3', animalId:'a3', veterinarioId:'vet2', servicoId:'c0', inicio:at(1,11,0),  duracao:30, motivo:'Coceira persistente',         observacoes:'', status:'confirmado' },
   { ...e('ag4'), tutorId:'t4', animalId:'a4', veterinarioId:'vet1', servicoId:'c2', inicio:at(1,15,0),  duracao:20, motivo:'Retorno pós-cirúrgico',       observacoes:'', status:'pendente' },
-  { ...e('ag5'), tutorId:'t5', animalId:'a5', veterinarioId:'vet2', servicoId:'c0', inicio:at(-1,9,0),  duracao:30, motivo:'Avaliação geral',             observacoes:'', status:'concluido' },
+  { ...e('ag5'), tutorId:'t5', animalId:'a5', veterinarioId:'vet2', servicoId:'c0', inicio:at(-1,9,0),  duracao:30, motivo:'Avaliacao geral',             observacoes:'', status:'concluido' },
   { ...e('ag6'), tutorId:'t0', animalId:'a7', veterinarioId:'vet1', servicoId:'c1', inicio:at(2,9,0),   duracao:20, motivo:'Reforço de vacina',           observacoes:'', status:'pendente' },
  ]
 
  for(let i=0;i<12;i++){
   const id='at'+i; const animal=db.animais[i%8]
   const done = i!==2
-  db.atendimentos.push({ ...e(id), agendamentoId: i===5 ? 'ag5' : '', animalId:animal.id, tutorId:animal.tutorId, veterinarioId: i%2 ? 'vet2':'vet1', tipo: i===5?'agendado':'avulso', inicio:at(-1-i*3, 10 + (i%4)), status: done ? 'concluido' : 'cancelado', observacoes: i%3===0 ? 'Atendimento de rotina.' : '' })
-  const c=db.catalogo[i%4]
-  db.itens.push({ ...e('it'+i), atendimentoId:id, catalogoId:c.id, descricao:c.nome, quantidade:1, valor:c.preco })
+  db.atendimentos.push({ ...e(id), agendamentoId: i===5 ? 'ag5' : '', animalId:animal.id, tutorId:animal.tutorId, veterinarioId: i%2 ? 'vet2':'vet1', tipo: i===5?'agendado':'avulso', inicio:at(-1-i*3, 10 + (i%4)), status: done ? 'concluido' : 'cancelado', observacoes: i%3===0 ? 'Aténdimento de rotina.' : '' })
+  const c=db.catálogo[i%4]
+  db.itens.push({ ...e('it'+i), atendimentoId:id, catálogoId:c.id, descricao:c.nome, quantidade:1, valor:c.preco })
   if(i!==0 && i!==3) db.pagamentos.push({ ...e('p'+i), atendimentoId:id, valor:c.preco, forma: i%2 ? 'pix':'cartao', data:at(-1-i*3, 11 + (i%4)), status:'pago', justificativa:'' })
  }
  // one pending balance (at3 has no payment)
  // add prontuarios for some
  db.prontuarios = [
-  { ...e('pr0'), atendimentoId:'at0', animalId:'a0', data:at(-1,10).slice(0,10), queixa:'Check-up de rotina.', historico:'Sem histórico prévio relevante.', diagnostico:'Animal saudável.', tratamento:'Manutenção de cuidados.', prescricao:'Vermífugo em dose única.', observacoes:'Retorno em 6 meses.', revisoes:[] },
+  { ...e('pr0'), atendimentoId:'at0', animalId:'a0', data:at(-1,10).slice(0,10), queixa:'Check-up de rotina.', historico:'Sem historico prévio relevante.', diagnostico:'Animal saudável.', tratamento:'Manutenção de cuidados.', prescricao:'Vermífugo em dose única.', observacoes:'Retorno em 6 meses.', revisoes:[] },
   { ...e('pr1'), atendimentoId:'at1', animalId:'a1', data:at(-4,11).slice(0,10), queixa:'Espirros frequentes.', historico:'Quadro recorrente no inverno.', diagnostico:'Rinite alérgica leve.', tratamento:'Antialérgico por 5 dias.', prescricao:'Loratadina 1mg/kg 1x/dia.', observacoes:'', revisoes:[] },
-  { ...e('pr2'), atendimentoId:'at4', animalId:'a4', data:at(-13,13).slice(0,10), queixa:'Ferida em pata traseira.', historico:'Trauma em passeio.', diagnostico:'Laceração superficial.', tratamento:'Curativo e antisséptico.', prescricao:'Dipirona proibida (alergia). Usar meloxicam.', observacoes:'Retorno em 7 dias.', revisoes:[] },
+  { ...e('pr2'), atendimentoId:'at4', animalId:'a4', data:at(-13,13).slice(0,10), queixa:'Ferida em pata traseira.', historico:'Trauma em passeio.', diagnostico:'Laceracao superficial.', tratamento:'Curativo e antisséptico.', prescricao:'Dipirona proibida (alergia). Usar meloxicam.', observacoes:'Retorno em 7 dias.', revisoes:[] },
  ]
 
  db.usuarios = [
@@ -107,9 +107,9 @@ export function createSeed(demo = true): Database {
   audit('aud1','u-admin','Carlos Eduardo Menezes','Login','sistema','','Acesso realizado no sistema.',0),
   audit('aud2','u-vet1','Dra. Ana Beatriz Souza','Login','sistema','','Acesso realizado no sistema.',0),
   audit('aud3','u-admin','Carlos Eduardo Menezes','Cadastro','usuarios','u-tut5','Cadastrou o tutor Lucas Martins.',5),
-  audit('aud4','u-admin','Carlos Eduardo Menezes','Edição','usuarios','u-vet2','Atualizou dados do veterinário Dr. Carlos Henrique Lima.',3),
-  audit('aud5','u-vet1','Dra. Ana Beatriz Souza','Cadastro','prontuarios','pr0','Registrou prontuário do atendimento.',1),
-  audit('aud6','u-admin','Carlos Eduardo Menezes','Inativação','usuarios','u-tut-old','Inativou um perfil de teste.',7),
+  audit('aud4','u-admin','Carlos Eduardo Menezes','Edição','usuarios','u-vet2','Atualizou dados do veterinario Dr. Carlos Henrique Lima.',3),
+  audit('aud5','u-vet1','Dra. Ana Beatriz Souza','Cadastro','prontuarios','pr0','Registrou prontuario do atendimento.',1),
+  audit('aud6','u-admin','Carlos Eduardo Menezes','Inativacao','usuarios','u-tut-old','Inativou um perfil de teste.',7),
  ]
 
  return db

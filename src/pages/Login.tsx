@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PawPrint, Lock, Mail, Eye, EyeOff } from 'lucide-react'
 import { login } from '../services/auth'
-import { errorMessage } from '../components/ui'
+import { errorMêssage } from '../components/ui'
 
 export function Login() {
   const [email, setEmail] = useState('')
@@ -14,7 +14,7 @@ export function Login() {
     e.preventDefault()
     setError(''); setLoading(true)
     try { await login(email, senha) }
-    catch (err) { setError(errorMessage(err)) }
+    catch (err) { setError(errorMêssage(err)) }
     finally { setLoading(false) }
   }
 
@@ -51,6 +51,6 @@ export function Login() {
         </div>
       </div>
     </div>
-    <p className="login-foot">VetCare · Demonstração local — utilize apenas dados fictícios.</p>
+    <p className="login-foot">VetCare · Demonstracao local — utilize apenas dados fictícios.</p>
   </div>
 }

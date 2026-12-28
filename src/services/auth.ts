@@ -1,17 +1,17 @@
 import { api, getToken, setToken } from './api'
-import type { Usuario, Perfil } from '../types'
+import type { Usuário, Perfil } from '../types'
 
 const USER_KEY = 'vetcare.session.user'
 const listeners = new Set<() => void>()
-let currentUser: Usuario | null = readUser()
+let currentUser: Usuário | null = readUser()
 
-function readUser(): Usuario | null {
+function readUser(): Usuário | null {
   try {
     const raw = localStorage.getItem(USER_KEY)
-    return raw ? JSON.parse(raw) as Usuario : null
+    return raw ? JSON.parse(raw) as Usuário : null
   } catch { return null }
 }
-function writeUser(user: Usuario | null) {
+function writeUser(user: Usuário | null) {
   try {
     if (user) localStorage.setItem(USER_KEY, JSON.stringify(user))
     else localStorage.removeItem(USER_KEY)
@@ -19,7 +19,7 @@ function writeUser(user: Usuario | null) {
 }
 function notify() { listeners.forEach(fn => fn()) }
 
-function mapUser(apiUser: any): Usuario {
+function mapUser(apiUser: any): Usuário {
   const roleSlug = (apiUser?.papeis?.[0]?.slug ?? 'tutor') as Perfil
   return {
     id: String(apiUser.id),
@@ -42,11 +42,11 @@ function mapUser(apiUser: any): Usuario {
 
 export function subscribeAuth(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn) } }
 
-export function getSessionUser(): Usuario | null {
+export function getSessionUser(): Usuário | null {
   return currentUser
 }
 
-export async function login(email: string, senha: string): Promise<Usuario> {
+export async function login(email: string, senha: string): Promise<Usuário> {
   const res = await api<{ data: { token: string; user: any } }>('/login', {
     method: 'POST',
     body: JSON.stringify({ email, senha }),
@@ -86,12 +86,12 @@ export async function refreshMe(): Promise<void> {
 }
 
 // Compatibilidade: auditoria agora é registrada no backend
-export function logAudit(_actor: Pick<Usuario,'id'|'nome'> | null, _acao: string, _entidade: string, _entidadeId: string, _detalhes: string) {
+export function logAudit(_actor: Pick<Usuário,'id'|'nome'> | null, _acao: string, _entidade: string, _entidadeId: string, _detalhes: string) {
   return
 }
 
-export function requireAdmin(actor: Usuario | null): asserts actor is Usuario {
-  if (!actor || actor.perfil !== 'admin') throw new Error('Apenas o administrador pode realizar esta ação.')
+export function requireAdmin(actor: Usuário | null): asserts actor is Usuário {
+  if (!actor || actor.perfil !== 'admin') throw new Error('Apenas o administrador pode realizar esta acao.')
 }
 
 // tenta sincronizar sessão ao carregar

@@ -1,4 +1,4 @@
-﻿import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { LayoutDashboard, UsersRound, PawPrint, CalendarDays, Stethoscope, ClipboardList, Package, Wallet, CalendarRange, ChartNoAxesCombined, Settings2, Menu, X, ChevronRight, HeartPulse, LogOut, Shield, UserCircle, type LucideIcon } from 'lucide-react'
 import { format } from 'date-fns'
@@ -25,15 +25,15 @@ function buildGroups(role: Perfil) {
   const clinica: LinkDef[] = []
   if (role !== 'tutor') clinica.push(['/agenda','Agenda',CalendarRange])
   clinica.push(['/agendamentos','Agendamentos',CalendarDays])
-  if (role !== 'tutor') { clinica.push(['/atendimentos','Atendimentos',Stethoscope]); clinica.push(['/prontuarios','Prontuários',ClipboardList]) }
+  if (role !== 'tutor') { clinica.push(['/atendimentos','Aténdimentos',Stethoscope]); clinica.push(['/prontuarios','Prontuários',ClipboardList]) }
   g.push({label:'ROTINA CLÍNICA', links: clinica})
 
   const gestao: LinkDef[] = []
   if (role !== 'tutor') {
-    gestao.push(['/catalogo','Serviços e produtos',Package])
+    gestao.push(['/catálogo','Serviços e produtos',Package])
     gestao.push(['/financeiro','Financeiro',Wallet])
     gestao.push(['/relatorios','Relatórios',ChartNoAxesCombined])
-    gestao.push(['/configuracoes','Configurações',Settings2])
+    gestao.push(['/configuracoes','Configuracoes',Settings2])
   }
   if (role === 'admin') gestao.push(['/usuarios','Usuários',Shield])
   if (gestao.length) g.push({label: role==='admin' ? 'GESTÃO / ADMINISTRAÇÃO' : 'GESTÃO', links: gestao})
@@ -51,7 +51,7 @@ export function AppLayout({children}:{children:ReactNode}) {
  {menu&&<button className="sidebar-scrim" aria-label="Fechar menu" onClick={()=>setMenu(false)}/>}
  <aside className={'sidebar '+(menu?'sidebar-open':'')}>
  <div className="brand"><div className="brand-mark"><PawPrint size={25} strokeWidth={2.3}/></div><div><strong>VetCare</strong><span>GESTÃO VETERINÁRIA</span></div><button className="mobile-close" onClick={()=>setMenu(false)} aria-label="Fechar menu"><X size={20}/></button></div>
- <div className="sidebar-scroll"><nav aria-label="Navegação principal">{nav.map(g=><div className="nav-group" key={g.label}><div className="nav-label">{g.label}</div>{g.links.map(([path,label,Icon])=><NavLink key={path} end={path==='/'} to={path} className={({isActive})=>'nav-item '+(isActive?'active':'')} onClick={()=>setMenu(false)}><Icon size={19} strokeWidth={1.8}/><span>{label}</span></NavLink>)}</div>)}</nav></div>
+ <div className="sidebar-scroll"><nav aria-label="Navegacao principal">{nav.map(g=><div className="nav-group" key={g.label}><div className="nav-label">{g.label}</div>{g.links.map(([path,label,Icon])=><NavLink key={path} end={path==='/'} to={path} className={({isActive})=>'nav-item '+(isActive?'active':'')} onClick={()=>setMenu(false)}><Icon size={19} strokeWidth={1.8}/><span>{label}</span></NavLink>)}</div>)}</nav></div>
  <div className="sidebar-bottom">
    <div className="user-card">
      <div className="user-avatar"><UserCircle size={20}/></div>
@@ -63,6 +63,6 @@ export function AppLayout({children}:{children:ReactNode}) {
  </aside>
  <div className="main-column"><header className="topbar"><div className="breadcrumbs"><button className="menu-toggle icon-btn" onClick={()=>setMenu(true)} aria-label="Abrir menu"><Menu size={21}/></button><span>Clínica</span><ChevronRight size={15}/><strong>{current}</strong></div><div className="topbar-right"><span className="top-date">{format(new Date(),"EEEE, dd 'de' MMMM",{locale:ptBR})}</span><span className="top-divider"/><div className="clinic-avatar"><HeartPulse size={19}/></div><div className="clinic-name"><strong>{db.config.clinica}</strong><small>{roleLabel[role]}</small></div></div></header>
  <main className="main-content">{storageError()&&<div className="inline-error">{storageError()}</div>}{children}</main>
- <footer className="app-footer">VetCare <span>•</span> Demonstração local — utilize apenas dados fictícios.</footer>
+ <footer className="app-footer">VetCare <span>•</span> Demonstracao local — utilize apenas dados fictícios.</footer>
  </div></div>
 }

@@ -11,7 +11,7 @@ const future = (hour:number) => setMinutes(setHours(addDays(new Date(),3),hour),
 const request = (inicio=future(10)) => requestAppointment({tutorId:'t0',animalId:'a0',veterinarioId:'vet1',servicoId:'c0',inicio,motivo:'Consulta de teste',observacoes:''})
 beforeEach(()=>reset(true))
 describe('agenda',()=>{
- it('cria solicitações pendentes e impede conflito na confirmação',()=>{
+ it('cria solicitacoes pendentes e impede conflito na confirmacao',()=>{
   request();request()
   const [a,b]=snapshot().agendamentos.slice(-2)
   expect(a.status).toBe('pendente')
@@ -43,10 +43,10 @@ describe('atendimento e financeiro',()=>{
   finishVisit(id,'concluido')
   expect(snapshot().agendamentos.find(x=>x.id===a.id)?.status).toBe('concluido')
  })
- it('preserva preços, versões clínicas e pagamentos parciais',()=>{
+ it('preserva precos, versões clinicas e pagamentos parciais',()=>{
   const id=startVisit('a0','vet1')
   addItem(id,'c0',2)
-  commit(db=>{db.catalogo.find(c=>c.id==='c0')!.preco=999})
+  commit(db=>{db.catálogo.find(c=>c.id==='c0')!.preco=999})
   expect(totalVisit(snapshot(),id)).toBe(300)
   pay(id,100,'PIX')
   expect(paidVisit(snapshot(),id)).toBe(100)

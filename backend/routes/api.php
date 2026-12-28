@@ -6,7 +6,7 @@ function getJsonInput(): array
     $raw = file_get_contents('php://input');
     if ($raw === false || trim($raw) === '') return [];
     $data = json_decode($raw, true);
-    if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) apiError('JSON inv?lido no corpo da requisi??o.', 400);
+    if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) apiError('JSON inválido no corpo da requisição.', 400);
     return $data;
 }
 
@@ -54,10 +54,26 @@ function dispatch(string $method, string $path): void
     if ($method === 'GET' && $path === '/api/relatorios/financeiro') relatorioFinanceiroController();
     if ($method === 'GET' && $path === '/api/relatorios/agendamentos') relatorioAgendamentosController();
 
+    // Catalogo / Cadastros base
     if ($method === 'GET' && $path === '/api/servicos') listServicosController();
-    if ($method === 'GET' && $path === '/api/veterinarios') listVeterinariosController();
-    if ($method === 'GET' && $path === '/api/especies') listEspeciesController();
-    if ($method === 'GET' && $path === '/api/racas') listRacasController();
+    if ($method === 'POST' && $path === '/api/servicos') createServicoController();
+    if (preg_match('#^/api/servicos/(\d+)$#', $path, $m)) { $id=(int)$m[1]; if($method==='PUT') updateServicoController($id); }
 
-    apiError('Rota n?o encontrada.', 404, ['method' => $method, 'path' => $path]);
+    if ($method === 'GET' && $path === '/api/veterinarios') listVeterinariosController();
+    if ($method === 'POST' && $path === '/api/veterinarios') createVeterinarioController();
+    if (preg_match('#^/api/veterinarios/(\d+)$#', $path, $m)) { $id=(int)$m[1]; if($method==='PUT') updateVeterinarioController($id); }
+
+    if ($method === 'GET' && $path === '/api/especies') listEspeciesController();
+    if ($method === 'POST' && $path === '/api/especies') createEspecieController();
+    if (preg_match('#^/api/especies/(\d+)$#', $path, $m)) { $id=(int)$m[1]; if($method==='PUT') updateEspecieController($id); }
+
+    if ($method === 'GET' && $path === '/api/racas') listRacasController();
+    if ($method === 'POST' && $path === '/api/racas') createRacaController();
+    if (preg_match('#^/api/racas/(\d+)$#', $path, $m)) { $id=(int)$m[1]; if($method==='PUT') updateRacaController($id); }
+
+    // Configuracoes
+    if ($method === 'GET' && $path === '/api/configuracoes') listConfiguracoesController();
+    if ($method === 'PUT' && $path === '/api/configuracoes') updateConfiguracoesController();
+
+    apiError('Rota não encontrada.', 404, ['method' => $method, 'path' => $path]);
 }

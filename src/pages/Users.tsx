@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Plus, Pencil, Shield, UserX, UserCheck, Eye } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import { Modal, Badge, Empty, SearchBox, errorMessage, type NoticeFn } from '../components/ui'
+import { Modal, Badge, Empty, SearchBox, errorMêssage, type NoticeFn } from '../components/ui'
 import { apiListUsers, apiCreateUser, apiUpdateUser, apiSetUserStatus } from '../services/usersApi'
 import { date, normalize } from '../utils/format'
 
 type Perfil = 'admin' | 'veterinario' | 'tutor'
-type UsuarioApi = {
+type UsuárioApi = {
   id: number | string
   nome: string
   email: string
@@ -19,25 +19,25 @@ type UsuarioApi = {
 
 const perfilLabel: Record<Perfil,string> = { admin:'Administrador', veterinario:'Veterinário', tutor:'Tutor' }
 
-function toPerfil(u: UsuarioApi): Perfil { return (u.papeis?.[0]?.slug ?? 'tutor') as Perfil }
+function toPerfil(u: UsuárioApi): Perfil { return (u.papeis?.[0]?.slug ?? 'tutor') as Perfil }
 
 export function Users({notify}:{notify:NoticeFn}) {
   const me = useAuth()
-  const [items, setItems] = useState<UsuarioApi[]>([])
+  const [items, setItems] = useState<UsuárioApi[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<'usuarios'|'auditoria'>('usuarios')
   const [search, setSearch] = useState('')
   const [perfil, setPerfil] = useState('')
   const [status, setStatus] = useState('')
-  const [editing, setEditing] = useState<UsuarioApi | null | undefined>(undefined)
-  const [detail, setDetail] = useState<UsuarioApi | null>(null)
-  const [confirm, setConfirm] = useState<UsuarioApi | null>(null)
+  const [editing, setEditing] = useState<UsuárioApi | null | undefined>(undefined)
+  const [detail, setDetail] = useState<UsuárioApi | null>(null)
+  const [confirm, setConfirm] = useState<UsuárioApi | null>(null)
 
   const isAdmin = me?.perfil === 'admin'
 
   async function load() {
     try { setLoading(true); setItems(await apiListUsers()) }
-    catch(e) { notify(errorMessage(e), true) }
+    catch(e) { notify(errorMêssage(e), true) }
     finally { setLoading(false) }
   }
   useEffect(() => { void load() }, [])
@@ -48,16 +48,16 @@ export function Users({notify}:{notify:NoticeFn}) {
     return (!search || txt.includes(normalize(search))) && (!perfil || p===perfil) && (!status || (status==='ativo'?u.ativo:!u.ativo))
   })
 
-  const openNew = () => { if(!isAdmin) return notify('Apenas o administrador pode cadastrar usuários.', true); setEditing(null) }
-  const openEdit = (u: UsuarioApi) => { if(!isAdmin) return notify('Apenas o administrador pode editar perfis.', true); setEditing(u) }
-  const toggleActive = (u: UsuarioApi) => { if(!isAdmin) return notify('Apenas o administrador pode inativar ou ativar perfis.', true); setConfirm(u) }
+  const openNew = () => { if(!isAdmin) return notify('Apenas o administrador pode cadastrar usuarios.', true); setEditing(null) }
+  const openEdit = (u: UsuárioApi) => { if(!isAdmin) return notify('Apenas o administrador pode editar perfis.', true); setEditing(u) }
+  const toggleActive = (u: UsuárioApi) => { if(!isAdmin) return notify('Apenas o administrador pode inativar ou ativar perfis.', true); setConfirm(u) }
 
-  const doToggle = async (u: UsuarioApi) => {
+  const doToggle = async (u: UsuárioApi) => {
     try {
       await apiSetUserStatus(u.id, !u.ativo)
       notify(u.ativo ? 'Perfil inativado.' : 'Perfil ativado.')
       await load()
-    } catch(e) { notify(errorMessage(e), true) }
+    } catch(e) { notify(errorMêssage(e), true) }
     setConfirm(null)
   }
 
@@ -70,7 +70,7 @@ export function Users({notify}:{notify:NoticeFn}) {
   return <>
     <div className="page-heading">
       <div><div className="eyebrow">ADMINISTRAÇÃO</div><h1>Usuários</h1><p>Cadastre e gerencie os perfis de acesso ao sistema (API).</p></div>
-      {isAdmin && <button className="btn primary" onClick={openNew}><Plus size={18}/> Novo usuário</button>}
+      {isAdmin && <button className="btn primary" onClick={openNew}><Plus size={18}/> Novo usuario</button>}
     </div>
 
     <div className="tabs">
@@ -108,36 +108,36 @@ export function Users({notify}:{notify:NoticeFn}) {
             {isAdmin && <button className="icon-btn" title={u.ativo?'Inativar':'Ativar'} onClick={()=>toggleActive(u)}>{u.ativo ? <UserX size={17}/> : <UserCheck size={17}/>}</button>}
           </div></td>
         </tr> })}</tbody>
-      </table></div> : (!loading ? <Empty title="Nenhum usuário encontrado" text="Cadastre usuários para liberar o acesso ao sistema."/> : <div className="empty"><p>Carregando usuários...</p></div>)}
+      </table></div> : (!loading ? <Empty title="Nenhum usuario encontrado" text="Cadastre usuarios para liberar o acesso ao sistema."/> : <div className="empty"><p>Carregando usuarios...</p></div>)}
       {!isAdmin && <p className="inline-note" style={{marginTop:12}}>Somente o administrador pode cadastrar, editar ou inativar perfis.</p>}
     </section>}
 
     {tab==='auditoria' && isAdmin && <section className="panel">
-      <div className="panel-heading"><div><h2>Auditoria</h2><p>A auditoria foi migrada para a API (módulo de relatórios/auditoria). Consulte o endpoint <code>/api/auditoria</code> na próxima etapa de integração da tela.</p></div></div>
-      <div className="empty"><p>Integração da tela de auditoria com a API será feita na etapa de Relatórios/Auditoria.</p></div>
+      <div className="panel-heading"><div><h2>Auditoria</h2><p>A auditoria foi migrada para a API (módulo de relatorios/auditoria). Consulte o endpoint <code>/api/auditoria</code> na proxima etapa de integracao da tela.</p></div></div>
+      <div className="empty"><p>Integracao da tela de auditoria com a API será feita na etapa de Relatórios/Auditoria.</p></div>
     </section>}
 
-    {editing !== undefined && <UserEditor user={editing} onClose={()=>setEditing(undefined)} onSave={async (v)=>{ try { await save(v, editing?.id); notify(editing ? 'Usuário atualizado.' : 'Usuário cadastrado com sucesso.'); setEditing(undefined) } catch(e){ notify(errorMessage(e), true) } }} />}
+    {editing !== undefined && <UserEditor user={editing} onClose={()=>setEditing(undefined)} onSave={async (v)=>{ try { await save(v, editing?.id); notify(editing ? 'Usuário atualizado.' : 'Usuário cadastrado com sucesso.'); setEditing(undefined) } catch(e){ notify(errorMêssage(e), true) } }} />}
     {detail && <UserDetail user={detail} onClose={()=>setDetail(null)} />}
     {confirm && <Modal title={confirm.ativo ? 'Inativar perfil' : 'Ativar perfil'} description={`${confirm.ativo ? 'Inativar' : 'Ativar'} o perfil de ${confirm.nome}?`} onClose={()=>setConfirm(null)}>
-      <p style={{color:'var(--ink-600)',fontSize:14,lineHeight:1.6}}>{confirm.ativo ? 'O usuário não poderá mais acessar o sistema enquanto estiver inativo.' : 'O usuário voltará a ter acesso ao sistema.'}</p>
+      <p style={{color:'var(--ink-600)',fontSize:14,lineHeight:1.6}}>{confirm.ativo ? 'O usuario nao poderá mais acessar o sistema enquanto estiver inativo.' : 'O usuario voltará a ter acesso ao sistema.'}</p>
       <div className="modal-actions"><button className="btn secondary" onClick={()=>setConfirm(null)}>Cancelar</button><button className={"btn "+(confirm.ativo?'destructive':'primary')} onClick={()=>doToggle(confirm)}>{confirm.ativo?'Inativar':'Ativar'}</button></div>
     </Modal>}
   </>
 }
 
-function UserDetail({user, onClose}:{user:UsuarioApi; onClose:()=>void}) {
+function UserDetail({user, onClose}:{user:UsuárioApi; onClose:()=>void}) {
   const p = toPerfil(user)
   const rows: [string,string][] = [
     ['Nome', user.nome], ['E-mail', user.email], ['Perfil', perfilLabel[p]], ['Telefone', user.telefone||'—'], ['CPF', user.cpf||'—'], ['Status', user.ativo?'Ativo':'Inativo'],
     ['Cadastro', user.created_at ? date(user.created_at) : '—'],
   ]
-  return <Modal title="Detalhes do usuário" description={user.nome} onClose={onClose}>
+  return <Modal title="Detalhes do usuario" description={user.nome} onClose={onClose}>
     <div className="detail-grid">{rows.map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
   </Modal>
 }
 
-function UserEditor({user, onClose, onSave}:{user:UsuarioApi|null; onClose:()=>void; onSave:(v:any)=>Promise<void>}) {
+function UserEditor({user, onClose, onSave}:{user:UsuárioApi|null; onClose:()=>void; onSave:(v:any)=>Promise<void>}) {
   const [form, setForm] = useState<any>(user ? {
     nome: user.nome, email: user.email, senha: '', telefone: user.telefone || '', cpf: user.cpf || '',
     perfil: toPerfil(user), ativo: !!user.ativo, crmv:'', especialidade:'', endereco:'', cidade:'', cargo:''
@@ -151,10 +151,10 @@ function UserEditor({user, onClose, onSave}:{user:UsuarioApi|null; onClose:()=>v
       const payload: any = { ...form, perfil: form.perfil }
       if (!payload.senha) delete payload.senha
       await onSave(payload)
-    } catch(err) { setError(errorMessage(err)) }
+    } catch(err) { setError(errorMêssage(err)) }
     finally { setSaving(false) }
   }
-  return <Modal title={(user?'Editar':'Cadastrar')+' usuário'} description="Defina o perfil de acesso e os dados do usuário." onClose={onClose} wide>
+  return <Modal title={(user?'Editar':'Cadastrar')+' usuario'} description="Defina o perfil de acesso e os dados do usuario." onClose={onClose} wide>
     <form onSubmit={submit}>
       <div className="form-grid">
         <label className="field"><span>Perfil <b>*</b></span>
