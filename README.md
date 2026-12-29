@@ -7,7 +7,7 @@ O projeto evoluiu em etapas:
 - **v2.0.0:** backend em **PHP + MySQL** (RBAC) e integração do front com a API (módulos principais).
 - **v2.1.0:** conclusão da migração dos cadastros/configurações para API, ajustes de RBAC/auditoria e melhorias no dashboard.
 - **v2.1.1:** ajustes de UI no dashboard (layout responsivo, resumo rápido, correção de cortes/overflow), ajuste do rodapé da sidebar e refinamentos visuais/ortográficos.
-- **v2.2.0 (Sessão 3 - em andamento):** paginação/filtros no backend (usuários, agendamentos, pagamentos, auditoria), auditoria ampliada nas operações de escrita e melhorias de UX nas telas (Usuários, Financeiro, Relatórios/Auditoria) com loading/estado vazio/paginação.
+- **v2.2.0 (Sessão 3 concluída):** paginação/filtros no backend (usuários, agendamentos, pagamentos, atendimentos, prontuários e auditoria), auditoria ampliada nas operações de escrita (usuários, agendamentos, atendimentos, prontuários, pagamentos, itens, tutores, animais e catálogo/configurações) e melhorias de UX com filtros/paginação/loading/estados vazios nas telas principais (Usuários, Agendamentos, Financeiro, Relatórios/Auditoria).
 
 ---
 

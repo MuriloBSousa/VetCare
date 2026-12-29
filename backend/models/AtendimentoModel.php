@@ -1,14 +1,21 @@
 <?php
 declare(strict_types=1);
 
-function listAtendimentos(PDO $pdo): array {
-    $stmt = $pdo->query('SELECT atd.*, t.nome AS tutor_nome, a.nome AS animal_nome, v.nome AS veterinario_nome
-        FROM atendimentos atd
+function listAtendimentos(PDO $pdo, array $filters = []): array {
+    $sql = 'FROM atendimentos atd
         JOIN tutores t ON t.id=atd.tutor_id
         JOIN animais a ON a.id=atd.animal_id
-        JOIN veterinarios v ON v.id=atd.veterinario_id
-        ORDER BY atd.inicio_em DESC, atd.id DESC');
-    return $stmt->fetchAll();
+        JOIN veterinarios v ON v.id=atd.veterinario_id';
+    $where=[]; $params=[];
+    $q=trim((string)($filters['q'] ?? ''));
+    if($q!==''){ $like='%'.$q.'%'; $where[]='(a.nome LIKE ? OR t.nome LIKE ? OR v.nome LIKE ? OR atd.status LIKE ?)'; array_push($params,$like,$like,$like,$like); }
+    $status=trim((string)($filters['status'] ?? '')); if($status!==''){ $where[]='atd.status=?'; $params[]=$status; }
+    $whereSql = $where ? (' WHERE '.implode(' AND ',$where)) : '';
+    $count=$pdo->prepare('SELECT COUNT(*) as total '.$sql.$whereSql); $count->execute($params); $total=(int)($count->fetch()['total'] ?? 0);
+    $select='SELECT atd.*, t.nome AS tutor_nome, a.nome AS animal_nome, v.nome AS veterinario_nome '.$sql.$whereSql.' ORDER BY atd.inicio_em DESC, atd.id DESC';
+    if(!empty($filters['limit'])) $select .= ' LIMIT '.(int)$filters['limit'].' OFFSET '.(int)($filters['offset'] ?? 0);
+    $stmt = $pdo->prepare($select); $stmt->execute($params);
+    return ['items'=>$stmt->fetchAll(),'total'=>$total];
 }
 function findAtendimentoById(PDO $pdo, int $id): ?array {
     $stmt = $pdo->prepare('SELECT atd.*, t.nome AS tutor_nome, a.nome AS animal_nome, v.nome AS veterinario_nome
@@ -20,7 +27,7 @@ function findAtendimentoById(PDO $pdo, int $id): ?array {
     $stmt->execute([$id]); $r=$stmt->fetch(); return $r?:null;
 }
 function createAtendimento(PDO $pdo, array $d): int {
-    $stmt=$pdo->prepare('INSERT INTO atendimentos (agendamento_id,animal_id,tutor_id,veterinario_id,tipo,inicio_em,status,observacoes,created_by) VALUES (?,?,?,?,?,?,?, ?,?)');
+    $stmt=$pdo->prepare('INSERT INTO atendimentos (agendamento_id,animal_id,tutor_id,veterinario_id,tipo,inicio_em,status,observacoes,created_by) VALUES (?,?,?,?,?,?,?,?,?)');
     $stmt->execute([$d['agendamento_id']??null,$d['animal_id'],$d['tutor_id'],$d['veterinario_id'],$d['tipo'],$d['inicio_em'],$d['status'] ?? 'em_andamento',$d['observacoes']??null,$d['created_by']??null]);
     return (int)$pdo->lastInsertId();
 }

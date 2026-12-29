@@ -4,7 +4,14 @@ declare(strict_types=1);
 function listProntuariosController(): void {
     $pdo=db(); $auth=requireAuth($pdo); requirePermission($auth,'prontuarios.ver');
     $animalId = isset($_GET['animal_id']) && $_GET['animal_id'] !== '' ? (int)$_GET['animal_id'] : null;
-    $items=listProntuarios($pdo,$animalId); apiSuccess(['items'=>$items,'total'=>count($items)], 'Prontuários listados com sucesso.');
+    $pg=paginationParams(10,100);
+    $filters=['q'=>$_GET['q'] ?? ''];
+    $usePaging = isset($_GET['page']) || isset($_GET['per_page']);
+    if($usePaging){ $filters['limit']=$pg['per_page']; $filters['offset']=$pg['offset']; }
+    $result=listProntuarios($pdo,$animalId,$filters);
+    $payload=['items'=>$result['items'],'total'=>(int)$result['total']];
+    if($usePaging) $payload['meta']=paginationMeta((int)$result['total'],$pg['page'],$pg['per_page']);
+    apiSuccess($payload, 'Prontuários listados com sucesso.');
 }
 function showProntuarioController(int $id): void {
     $pdo=db(); $auth=requireAuth($pdo); requirePermission($auth,'prontuarios.ver');
@@ -42,11 +49,13 @@ function saveProntuarioController(): void {
         ];
         updateProntuario($pdo,(int)$existing['id'],$data);
         createProntuarioRevisao($pdo,(int)$existing['id'],(int)$auth['user']['id'],$antes,$data);
+        registrarAuditoria($pdo,(int)$auth['user']['id'],'ATUALIZAR','prontuarios',(int)$existing['id'],'Prontuário atualizado (atendimento #'.$atendimentoId.')');
         $p=findProntuarioById($pdo,(int)$existing['id']);
         apiSuccess(['prontuario'=>$p],'Prontuário atualizado com sucesso.');
     } else {
         requirePermission($auth,'prontuarios.criar');
         $id=createProntuario($pdo,$data);
+        registrarAuditoria($pdo,(int)$auth['user']['id'],'CRIAR','prontuarios',$id,'Prontuário criado (atendimento #'.$atendimentoId.')');
         $p=findProntuarioById($pdo,$id);
         apiSuccess(['prontuario'=>$p],'Prontuário criado com sucesso.',201);
     }

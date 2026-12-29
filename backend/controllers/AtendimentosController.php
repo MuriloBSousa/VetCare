@@ -3,7 +3,14 @@ declare(strict_types=1);
 
 function listAtendimentosController(): void {
     $pdo=db(); $auth=requireAuth($pdo); requirePermission($auth,'atendimentos.ver');
-    $items=listAtendimentos($pdo); apiSuccess(['items'=>$items,'total'=>count($items)], 'Atendimentos listados com sucesso.');
+    $pg=paginationParams(10,100);
+    $filters=['q'=>$_GET['q'] ?? '', 'status'=>$_GET['status'] ?? ''];
+    $usePaging = isset($_GET['page']) || isset($_GET['per_page']);
+    if($usePaging){ $filters['limit']=$pg['per_page']; $filters['offset']=$pg['offset']; }
+    $result=listAtendimentos($pdo,$filters);
+    $payload=['items'=>$result['items'],'total'=>(int)$result['total']];
+    if($usePaging) $payload['meta']=paginationMeta((int)$result['total'],$pg['page'],$pg['per_page']);
+    apiSuccess($payload, 'Atendimentos listados com sucesso.');
 }
 function showAtendimentoController(int $id): void {
     $pdo=db(); $auth=requireAuth($pdo); requirePermission($auth,'atendimentos.ver');
@@ -36,8 +43,8 @@ function createAtendimentoController(): void {
         'tipo'=>$tipo,'inicio_em'=>date('Y-m-d H:i:s'),'status'=>'em_andamento','observacoes'=>$obs,'created_by'=>(int)$auth['user']['id']
     ]);
 
-    // se veio de agendamento, vincula status como confirmado (mantém) - conclusão muda depois
     $atd=findAtendimentoById($pdo,$id);
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'CRIAR','atendimentos',$id,'Atendimento iniciado'.($agendamentoId?(' (agendamento #'.$agendamentoId.')'):''));
     apiSuccess(['atendimento'=>$atd],'Atendimento iniciado com sucesso.',201);
 }
 function updateAtendimentoStatusController(int $id): void {
@@ -51,6 +58,7 @@ function updateAtendimentoStatusController(int $id): void {
         $st = $pdo->prepare('UPDATE agendamentos SET status=?, '.($novo==='concluido'?'concluido_em=NOW()':'cancelado_em=NOW()').' WHERE id=?');
         $st->execute([$novo,(int)$atd['agendamento_id']]);
     }
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'STATUS','atendimentos',$id,'Status do atendimento alterado para '.$novo);
     $atd=findAtendimentoById($pdo,$id);
     apiSuccess(['atendimento'=>$atd],'Status do atendimento atualizado com sucesso.');
 }
