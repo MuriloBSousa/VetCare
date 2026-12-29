@@ -1,9 +1,21 @@
 <?php
 declare(strict_types=1);
 
-function listAuditoria(PDO $pdo, int $limit=200): array {
-    $stmt=$pdo->prepare('SELECT a.*, u.nome AS usuario_nome FROM auditoria a LEFT JOIN usuarios u ON u.id=a.usuario_id ORDER BY a.created_at DESC, a.id DESC LIMIT ?');
-    $stmt->bindValue(1,$limit,PDO::PARAM_INT); $stmt->execute(); return $stmt->fetchAll();
+function listAuditoria(PDO $pdo, array $filters = []): array {
+    $sql = 'FROM auditoria a LEFT JOIN usuarios u ON u.id=a.usuario_id';
+    $where=[]; $params=[];
+    $q=trim((string)($filters['q'] ?? ''));
+    if($q!==''){ $where[]='(a.acao LIKE ? OR a.entidade LIKE ? OR a.detalhes LIKE ? OR u.nome LIKE ?)'; $like='%'.$q.'%'; array_push($params,$like,$like,$like,$like); }
+    $ent = trim((string)($filters['entidade'] ?? ''));
+    if($ent!==''){ $where[]='a.entidade = ?'; $params[]=$ent; }
+    $acao = trim((string)($filters['acao'] ?? ''));
+    if($acao!==''){ $where[]='a.acao = ?'; $params[]=$acao; }
+    $whereSql = $where ? (' WHERE '.implode(' AND ',$where)) : '';
+    $count=$pdo->prepare('SELECT COUNT(*) as total '.$sql.$whereSql); $count->execute($params); $total=(int)($count->fetch()['total'] ?? 0);
+    $select='SELECT a.*, u.nome AS usuario_nome '.$sql.$whereSql.' ORDER BY a.created_at DESC, a.id DESC';
+    if(!empty($filters['limit'])) $select.=' LIMIT '.(int)$filters['limit'].' OFFSET '.(int)($filters['offset'] ?? 0);
+    $stmt=$pdo->prepare($select); $stmt->execute($params);
+    return ['items'=>$stmt->fetchAll(),'total'=>$total];
 }
 
 function periodoRange(string $periodo, string $ref): array {

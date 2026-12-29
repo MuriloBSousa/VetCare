@@ -25,7 +25,8 @@ export function useNotice() {
  const toast=notice&&<div role="status" className={clsx('toast',notice.error&&'toast-error')}>{notice.error?<AlertCircle size={18}/>:<Check size={18}/>} {notice.message}</div>
  return {notify,toast}
 }
-export const errorMêssage = (e:unknown) => e instanceof Error ? e.message : 'Ocorreu um erro. Tente novamente.'
+export const errorMessage = (e:unknown) => e instanceof Error ? e.message : 'Ocorreu um erro. Tente novamente.'
+
 export function Badge({value}:{value:string}) {
  const labels:Record<string,string>={pendente:'Pendente',confirmado:'Confirmado',recusado:'Recusado',cancelado:'Cancelado',concluido:'Concluído',em_andamento:'Em andamento',pago:'Pago',ativo:'Ativo',inativo:'Inativo',servico:'Serviço',produto:'Produto',agendado:'Agendado',avulso:'Avulso'}
  return <span className={'badge badge-'+value}><i/>{labels[value]??value}</span>

@@ -3,7 +3,14 @@ declare(strict_types=1);
 
 function listPagamentosController(): void {
     $pdo=db(); $auth=requireAuth($pdo); requirePermission($auth,'financeiro.ver');
-    $items=listPagamentos($pdo); apiSuccess(['items'=>$items,'total'=>count($items)], 'Pagamentos listados com sucesso.');
+    $pg = paginationParams(10,100);
+    $filters = ['q'=>$_GET['q'] ?? '', 'status'=>$_GET['status'] ?? '', 'forma'=>$_GET['forma'] ?? ''];
+    $usePaging = isset($_GET['page']) || isset($_GET['per_page']);
+    if ($usePaging) { $filters['limit']=$pg['per_page']; $filters['offset']=$pg['offset']; }
+    $result=listPagamentos($pdo,$filters);
+    $payload=['items'=>$result['items'],'total'=>(int)$result['total']];
+    if($usePaging) $payload['meta']=paginationMeta((int)$result['total'],$pg['page'],$pg['per_page']);
+    apiSuccess($payload, 'Pagamentos listados com sucesso.');
 }
 function createPagamentoController(): void {
     $pdo=db(); $auth=requireAuth($pdo); requirePermission($auth,'pagamentos.registrar');
@@ -32,6 +39,7 @@ function createPagamentoController(): void {
         'pago_em'=>$pagoEm,
         'created_by'=>(int)$auth['user']['id']
     ]);
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'CRIAR','pagamentos',$id,'Pagamento registrado ('.$forma.', '.$status.')');
     $pag=findPagamentoById($pdo,$id);
     apiSuccess(['pagamento'=>$pag],'Pagamento registrado com sucesso.',201);
 }
@@ -42,6 +50,7 @@ function cancelarPagamentoController(int $id): void {
     if($just==='') apiError('Dados inválidos.',422,['justificativa'=>['Justificativa é obrigatória.']]);
     if($pag['status']!=='pago' && $pag['status']!=='pendente') apiError('Pagamento não pode ser cancelado.',422);
     cancelarPagamento($pdo,$id,$just);
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'CANCELAR','pagamentos',$id,'Pagamento cancelado: '.$just);
     $pag=findPagamentoById($pdo,$id);
     apiSuccess(['pagamento'=>$pag],'Pagamento cancelado com sucesso.');
 }
@@ -62,5 +71,6 @@ function createItemAtendimentoController(int $atendimentoId): void {
     $id=createItemAtendimento($pdo,[
         'atendimento_id'=>$atendimentoId,'servico_produto_id'=>$servicoId,'descricao'=>$descricao,'quantidade'=>$qtd,'valor_unitario'=>$valor,'subtotal'=>$qtd*$valor
     ]);
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'CRIAR','atendimento_itens',$id,'Item adicionado ao atendimento #'.$atendimentoId);
     apiSuccess(['item_id'=>$id],'Item adicionado com sucesso.',201);
 }

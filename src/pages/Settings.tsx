@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Settings2, Clock, PawPrint, Database, Download, RotateCcw } from 'lucide-react'
 import { useDatabase } from '../hooks/useDatabase'
 import { Editor } from '../components/Editor'
-import { Modal, errorMêssage, type NoticeFn } from '../components/ui'
+import { Modal, errorMessage, type NoticeFn } from '../components/ui'
 import { RegistryPage } from './Registries'
 import { exportData, reset } from '../services/storage'
 import { apiGetConfiguracoes, apiUpdateConfiguracoes } from '../services/catalogoApi'
@@ -17,7 +17,7 @@ export function Settings({notify}:{notify:NoticeFn}) {
 
  async function loadConfig(){
   try{ setLoadingCfg(true); const r = await apiGetConfiguracoes(); setConfigMap(r.config || {}) }
-  catch(e){ notify(errorMêssage(e), true) }
+  catch(e){ notify(errorMessage(e), true) }
   finally{ setLoadingCfg(false) }
  }
  useEffect(()=>{ void loadConfig() },[])
@@ -61,8 +61,8 @@ export function Settings({notify}:{notify:NoticeFn}) {
  ]} initial={{
   'clinica.nome':cfg.clinica,'clinica.cnpj':cfg.cnpj,'clinica.telefone':cfg.telefone,'clinica.email':cfg.email,'clinica.endereco':cfg.endereco,
   'agenda.hora_abertura':cfg.abertura,'agenda.hora_fechamento':cfg.fechamento,'agenda.duracao_padrao_minutos':Number(cfg.duracao)
- }} onClose={()=>setEdit('')} onSave={async(v:any)=>{ try{ await apiUpdateConfiguracoes(v); notify('Configuracoes salvas.'); setEdit(''); await loadConfig() } catch(e){ notify(errorMêssage(e), true) } }}/>}
+ }} onClose={()=>setEdit('')} onSave={async(v:any)=>{ try{ await apiUpdateConfiguracoes(v); notify('Configuracoes salvas.'); setEdit(''); await loadConfig() } catch(e){ notify(errorMessage(e), true) } }}/>}
 
- {resetMode&&<Modal title={resetMode==='demo'?'Restaurar demonstracao?':'Limpar registros locais?'} description="Isso afeta apenas o armazenamento local deste navegador (nao apaga o banco da API)." onClose={()=>setResetMode(null)}><div className="modal-actions"><button className="btn secondary" onClick={()=>setResetMode(null)}>Cancelar</button><button className="btn destructive" onClick={()=>{try{reset(resetMode==='demo');notify('Dados locais reiniciados.');setResetMode(null)}catch(e){notify(errorMêssage(e),true)}}}>Confirmar</button></div></Modal>}
+ {resetMode&&<Modal title={resetMode==='demo'?'Restaurar demonstracao?':'Limpar registros locais?'} description="Isso afeta apenas o armazenamento local deste navegador (nao apaga o banco da API)." onClose={()=>setResetMode(null)}><div className="modal-actions"><button className="btn secondary" onClick={()=>setResetMode(null)}>Cancelar</button><button className="btn destructive" onClick={()=>{try{reset(resetMode==='demo');notify('Dados locais reiniciados.');setResetMode(null)}catch(e){notify(errorMessage(e),true)}}}>Confirmar</button></div></Modal>}
  </>
 }

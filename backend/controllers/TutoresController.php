@@ -55,6 +55,7 @@ function createTutorController(): void
 
     $id = createTutor($pdo, $data);
     $tutor = findTutorById($pdo, $id);
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'CRIAR','tutores',$id,'Tutor cadastrado');
     apiSuccess(['tutor' => $tutor], 'Tutor cadastrado com sucesso.', 201);
 }
 
@@ -83,5 +84,6 @@ function updateTutorController(int $id): void
 
     updateTutor($pdo, $id, $data);
     $tutor = findTutorById($pdo, $id);
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'ATUALIZAR','tutores',$id,'Tutor atualizado');
     apiSuccess(['tutor' => $tutor], 'Tutor atualizado com sucesso.');
 }

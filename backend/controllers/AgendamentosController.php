@@ -17,8 +17,14 @@ function listAgendamentosController(): void
         if (!$tutor) apiError('Perfil de tutor não encontrado para este usuário.', 404);
         $tutorId = (int)$tutor['id'];
     }
-    $items = listAgendamentos($pdo, $tutorId);
-    apiSuccess(['items' => $items, 'total' => count($items)], 'Agendamentos listados com sucesso.');
+    $pg = paginationParams(10,100);
+    $filters = ['q'=>$_GET['q'] ?? '', 'status'=>$_GET['status'] ?? '', 'data'=>$_GET['data'] ?? ''];
+    $usePaging = isset($_GET['page']) || isset($_GET['per_page']);
+    if ($usePaging) { $filters['limit']=$pg['per_page']; $filters['offset']=$pg['offset']; }
+    $result = listAgendamentos($pdo, $tutorId, $filters);
+    $payload = ['items'=>$result['items'],'total'=>(int)$result['total']];
+    if ($usePaging) $payload['meta']=paginationMeta((int)$result['total'],$pg['page'],$pg['per_page']);
+    apiSuccess($payload, 'Agendamentos listados com sucesso.');
 }
 
 function showAgendamentoController(int $id): void

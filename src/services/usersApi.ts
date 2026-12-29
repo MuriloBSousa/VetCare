@@ -1,8 +1,12 @@
-import { api } from './api'
+﻿import { api } from './api'
 
-export async function apiListUsers() {
-  const res = await api<{ data: { items: any[] } }>('/usuarios')
-  return res.data.items
+export type UsersListResult = { items: any[]; total: number; meta?: { total:number; page:number; per_page:number; pages:number } }
+
+export async function apiListUsers(params: Record<string, any> = {}): Promise<UsersListResult> {
+  const qs = new URLSearchParams()
+  Object.entries(params).forEach(([k, v]) => { if (v !== '' && v !== undefined && v !== null) qs.set(k, String(v)) })
+  const res = await api<{ data: UsersListResult }>(`/usuarios${qs.toString() ? `?${qs.toString()}` : ''}`)
+  return res.data
 }
 
 export async function apiCreateUser(payload: any) {

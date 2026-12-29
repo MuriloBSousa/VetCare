@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2, Eye } from 'lucide-react'
 import { useDatabase } from '../hooks/useDatabase'
 import { Editor, type Field } from '../components/Editor'
-import { Badge, Empty, Modal, SearchBox, errorMêssage, type NoticeFn } from '../components/ui'
+import { Badge, Empty, Modal, SearchBox, errorMessage, type NoticeFn } from '../components/ui'
 import { apiListTutores, apiCreateTutor, apiUpdateTutor } from '../services/tutoresApi'
 import { apiListAnimais, apiCreateAnimal, apiUpdateAnimal } from '../services/animaisApi'
 import { apiListEspecies, apiCreateEspecie, apiUpdateEspecie, apiListRacas, apiCreateRaca, apiUpdateRaca, apiListServicos, apiCreateServico, apiUpdateServico, apiListVeterinarios, apiCreateVeterinario, apiUpdateVeterinario } from '../services/catalogoApi'
@@ -62,7 +62,7 @@ export function RegistryPage({table,notify,openAnimal,tutorScopeId}:{table:Regis
     }
     if(table==='catálogo') setApiRows((await apiListServicos()).map(mapServiço))
     if(table==='veterinarios') setApiRows((await apiListVeterinarios()).map(mapVet))
-  } catch(e){ notify(errorMêssage(e), true) } finally { setLoading(false) }
+  } catch(e){ notify(errorMessage(e), true) } finally { setLoading(false) }
  }
  useEffect(()=>{ void load() },[table])
 

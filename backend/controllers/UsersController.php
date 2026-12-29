@@ -55,8 +55,20 @@ function listUsersController(): void
     $auth = requireAuth($pdo);
     requirePermission($auth, 'usuarios.ver');
 
-    $users = listUsers($pdo);
-    apiSuccess(['items' => $users, 'total' => count($users)], 'Usuários listados com sucesso.');
+    $pg = paginationParams(10, 100);
+    $filters = [
+        'q' => $_GET['q'] ?? '',
+        'perfil' => $_GET['perfil'] ?? ($_GET['role'] ?? ''),
+        'ativo' => $_GET['ativo'] ?? '',
+    ];
+    $usePaging = isset($_GET['page']) || isset($_GET['per_page']);
+    if ($usePaging) { $filters['limit'] = $pg['per_page']; $filters['offset'] = $pg['offset']; }
+
+    $result = listUsers($pdo, $filters);
+    $meta = $usePaging ? paginationMeta((int)$result['total'], $pg['page'], $pg['per_page']) : null;
+    $payload = ['items' => $result['items'], 'total' => (int)$result['total']];
+    if ($meta) $payload['meta'] = $meta;
+    apiSuccess($payload, 'Usuários listados com sucesso.');
 }
 
 function showUserController(int $id): void
@@ -99,14 +111,7 @@ function createUserController(): void
             upsertVeterinarioProfile($pdo, $userId, $data);
         }
 
-        $stmt = $pdo->prepare('INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id, detalhes, ip, user_agent, origem) VALUES (?,?,?,?,?,?,?,?)');
-        $stmt->execute([
-            (int)$auth['user']['id'], 'CRIAR', 'usuarios', $userId,
-            'Usuário cadastrado: ' . $data['nome'] . ' (' . $data['perfil'] . ')',
-            $_SERVER['REMOTE_ADDR'] ?? null,
-            isset($_SERVER['HTTP_USER_AGENT']) ? substr((string)$_SERVER['HTTP_USER_AGENT'], 0, 255) : null,
-            'api'
-        ]);
+        registrarAuditoria($pdo, (int)$auth['user']['id'], 'CRIAR', 'usuarios', $userId, 'Usuário cadastrado: ' . $data['nome'] . ' (' . $data['perfil'] . ')');
 
         $pdo->commit();
     } catch (Throwable $e) {
@@ -140,9 +145,7 @@ function updateUserController(int $id): void
     $pdo->beginTransaction();
     try {
         updateUser($pdo, $id, $data);
-        if ($data['senha'] !== '') {
-            updateUserPassword($pdo, $id, password_hash($data['senha'], PASSWORD_DEFAULT));
-        }
+        if (!empty($data['senha'])) updateUserPassword($pdo, $id, password_hash($data['senha'], PASSWORD_DEFAULT));
         replaceUserRole($pdo, $id, (int)$role['id']);
 
         if ($data['perfil'] === 'tutor') {
@@ -151,15 +154,7 @@ function updateUserController(int $id): void
             upsertVeterinarioProfile($pdo, $id, $data);
         }
 
-        $stmt = $pdo->prepare('INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id, detalhes, ip, user_agent, origem) VALUES (?,?,?,?,?,?,?,?)');
-        $stmt->execute([
-            (int)$auth['user']['id'], 'EDITAR', 'usuarios', $id,
-            'Usuário atualizado: ' . $data['nome'] . ' (' . $data['perfil'] . ')',
-            $_SERVER['REMOTE_ADDR'] ?? null,
-            isset($_SERVER['HTTP_USER_AGENT']) ? substr((string)$_SERVER['HTTP_USER_AGENT'], 0, 255) : null,
-            'api'
-        ]);
-
+        registrarAuditoria($pdo, (int)$auth['user']['id'], 'ATUALIZAR', 'usuarios', $id, 'Usuário atualizado: ' . $data['nome'] . ' (' . $data['perfil'] . ')');
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
@@ -170,36 +165,21 @@ function updateUserController(int $id): void
     apiSuccess(['user' => userPayload($user, getUserRoles($pdo, $id))], 'Usuário atualizado com sucesso.');
 }
 
-function updateUserStatusController(int $id): void
+function setUserStatusController(int $id): void
 {
     $pdo = db();
     $auth = requireAuth($pdo);
-    requirePermission($auth, 'usuarios.inativar');
+    requirePermission($auth, 'usuarios.editar');
 
     $existing = findUserById($pdo, $id);
     if (!$existing) apiError('Usuário não encontrado.', 404);
 
     $body = getJsonInput();
-    if (!array_key_exists('ativo', $body)) {
-        apiError('Dados inválidos.', 422, ['ativo' => ['Campo ativo é obrigatório.']]);
-    }
-    $ativo = (bool)$body['ativo'];
+    $ativo = array_key_exists('ativo', $body) ? (bool)$body['ativo'] : !((bool)$existing['ativo']);
 
-    if ((int)$auth['user']['id'] === $id && $ativo === false) {
-        apiError('Você não pode inativar o próprio usuário.', 422);
-    }
-
-    setUserStatus($pdo, $id, $ativo);
-
-    $stmt = $pdo->prepare('INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id, detalhes, ip, user_agent, origem) VALUES (?,?,?,?,?,?,?,?)');
-    $stmt->execute([
-        (int)$auth['user']['id'], $ativo ? 'ATIVAR' : 'INATIVAR', 'usuarios', $id,
-        ($ativo ? 'Ativou' : 'Inativou') . ' o usuário: ' . $existing['nome'],
-        $_SERVER['REMOTE_ADDR'] ?? null,
-        isset($_SERVER['HTTP_USER_AGENT']) ? substr((string)$_SERVER['HTTP_USER_AGENT'], 0, 255) : null,
-        'api'
-    ]);
+    setUserActive($pdo, $id, $ativo);
+    registrarAuditoria($pdo, (int)$auth['user']['id'], $ativo ? 'ATIVAR' : 'DESATIVAR', 'usuarios', $id, 'Alteração de status do usuário #' . $id);
 
     $user = findUserById($pdo, $id);
-    apiSuccess(['user' => userPayload($user, getUserRoles($pdo, $id))], $ativo ? 'Usuário ativado com sucesso.' : 'Usuário inativado com sucesso.');
+    apiSuccess(['user' => userPayload($user, getUserRoles($pdo, $id))], $ativo ? 'Usuário ativado com sucesso.' : 'Usuário desativado com sucesso.');
 }

@@ -3,8 +3,14 @@ declare(strict_types=1);
 
 function listAuditoriaController(): void {
     $pdo=db(); $auth=requireAuth($pdo); requirePermission($auth,'auditoria.ver');
-    $items=listAuditoria($pdo,200);
-    apiSuccess(['items'=>$items,'total'=>count($items)], 'Auditoria listada com sucesso.');
+    $pg = paginationParams(20,100);
+    $filters = ['q'=>$_GET['q'] ?? '', 'entidade'=>$_GET['entidade'] ?? '', 'acao'=>$_GET['acao'] ?? ''];
+    $usePaging = isset($_GET['page']) || isset($_GET['per_page']);
+    if ($usePaging) { $filters['limit']=$pg['per_page']; $filters['offset']=$pg['offset']; }
+    $result=listAuditoria($pdo,$filters);
+    $payload=['items'=>$result['items'],'total'=>(int)$result['total']];
+    if($usePaging) $payload['meta']=paginationMeta((int)$result['total'],$pg['page'],$pg['per_page']);
+    apiSuccess($payload, 'Auditoria listada com sucesso.');
 }
 
 function relatorioFinanceiroController(): void {

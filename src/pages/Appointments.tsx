@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Check, X, RefreshCw } from 'lucide-react'
 import { Editor, type Field } from '../components/Editor'
-import { Badge, Empty, Modal, SearchBox, errorMêssage, type NoticeFn } from '../components/ui'
+import { Badge, Empty, Modal, SearchBox, errorMessage, type NoticeFn } from '../components/ui'
 import { apiListAgendamentos, apiCreateAgendamento, apiUpdateAgendamentoStatus } from '../services/agendamentosApi'
 import { apiListTutores } from '../services/tutoresApi'
 import { apiListAnimais } from '../services/animaisApi'
@@ -25,7 +25,7 @@ export function Appointments({notify,tutorScopeId}:{notify:NoticeFn;openVisit?:(
   try{ setLoading(true)
     const [ags, ts, ans, vs, ss] = await Promise.all([apiListAgendamentos(), tutorScopeId?Promise.resolve([]):apiListTutores(), apiListAnimais(), apiListVeterinarios(), apiListServicos()])
     setItems(ags); setTutores(ts as any[]); setAnimais(ans as any[]); setVets(vs as any[]); setServiços(ss as any[])
-  }catch(e){ notify(errorMêssage(e), true) } finally { setLoading(false) }
+  }catch(e){ notify(errorMessage(e), true) } finally { setLoading(false) }
  }
  useEffect(()=>{ void load() },[])
 
@@ -58,10 +58,10 @@ export function Appointments({notify,tutorScopeId}:{notify:NoticeFn;openVisit?:(
      payload.tutor_id = Number(payload.tutor_id); payload.animal_id=Number(payload.animal_id); payload.veterinario_id=Number(payload.veterinario_id); payload.servico_id=Number(payload.servico_id)
      payload.inicio_em = String(payload.inicio_em).replace('T',' ')+':00'
      await apiCreateAgendamento(payload); notify('Agendamento criado com sucesso.'); close(); await load()
-   }catch(e){ notify(errorMêssage(e), true) }
+   }catch(e){ notify(errorMessage(e), true) }
  }} onClose={close} />}
 
  {action && <Modal title="Atualizar agendamento" description={action.status==='recusado' ? 'Deseja marcar este agendamento para outro horario? (o status sera registrado como recusado)' : `Deseja marcar este agendamento como ${action.status}?`} onClose={()=>setAction(null)}>
-   <div className="modal-actions"><button className="btn secondary" onClick={()=>setAction(null)}>Voltar</button><button className="btn primary" onClick={async()=>{ try{ await apiUpdateAgendamentoStatus(action.id, action.status); notify('Agendamento atualizado.'); setAction(null); await load() }catch(e){ notify(errorMêssage(e), true) } }}>Confirmar</button></div>
+   <div className="modal-actions"><button className="btn secondary" onClick={()=>setAction(null)}>Voltar</button><button className="btn primary" onClick={async()=>{ try{ await apiUpdateAgendamentoStatus(action.id, action.status); notify('Agendamento atualizado.'); setAction(null); await load() }catch(e){ notify(errorMessage(e), true) } }}>Confirmar</button></div>
  </Modal>}
  </> }

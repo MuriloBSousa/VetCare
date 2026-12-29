@@ -82,13 +82,40 @@ function revokeSessionById(PDO $pdo, int $sessionId): void
     $stmt->execute([$sessionId]);
 }
 
-function listUsers(PDO $pdo): array
+function listUsers(PDO $pdo, array $filters = []): array
 {
-    $stmt = $pdo->query(
-        'SELECT id, nome, email, telefone, cpf, ativo, ultimo_login_em, created_at, updated_at
-         FROM usuarios
-         ORDER BY id DESC'
-    );
+    $where = [];
+    $params = [];
+    $q = trim((string)($filters['q'] ?? ''));
+    if ($q !== '') {
+        $where[] = '(u.nome LIKE ? OR u.email LIKE ? OR u.cpf LIKE ?)';
+        $like = '%' . $q . '%';
+        array_push($params, $like, $like, $like);
+    }
+    if (isset($filters['ativo']) && $filters['ativo'] !== '') {
+        $where[] = 'u.ativo = ?';
+        $params[] = (int)!!$filters['ativo'];
+    }
+    $perfil = trim((string)($filters['perfil'] ?? ''));
+    $join = '';
+    if ($perfil !== '') {
+        $join = ' INNER JOIN usuario_papel upf ON upf.usuario_id = u.id INNER JOIN papeis pf ON pf.id = upf.papel_id ';
+        $where[] = 'pf.slug = ?';
+        $params[] = $perfil;
+    }
+    $whereSql = $where ? (' WHERE ' . implode(' AND ', $where)) : '';
+
+    $countStmt = $pdo->prepare('SELECT COUNT(DISTINCT u.id) as total FROM usuarios u' . $join . $whereSql);
+    $countStmt->execute($params);
+    $total = (int)($countStmt->fetch()['total'] ?? 0);
+
+    $sql = 'SELECT DISTINCT u.id, u.nome, u.email, u.telefone, u.cpf, u.ativo, u.ultimo_login_em, u.created_at, u.updated_at
+         FROM usuarios u' . $join . $whereSql . ' ORDER BY u.id DESC';
+    if (!empty($filters['limit'])) {
+        $sql .= ' LIMIT ' . (int)$filters['limit'] . ' OFFSET ' . (int)($filters['offset'] ?? 0);
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
     $users = $stmt->fetchAll();
 
     foreach ($users as &$user) {
@@ -98,7 +125,7 @@ function listUsers(PDO $pdo): array
     }
     unset($user);
 
-    return $users;
+    return ['items' => $users, 'total' => $total];
 }
 
 function findRoleBySlug(PDO $pdo, string $slug): ?array
@@ -165,7 +192,7 @@ function updateUser(PDO $pdo, int $id, array $data): void
         $data['telefone'] ?? null,
         $data['cpf'] ?? null,
         isset($data['ativo']) ? (int) $data['ativo'] : 1,
-        $id,
+        $id
     ]);
 }
 
@@ -175,56 +202,36 @@ function updateUserPassword(PDO $pdo, int $id, string $senhaHash): void
     $stmt->execute([$senhaHash, $id]);
 }
 
-function setUserStatus(PDO $pdo, int $id, bool $ativo): void
+function setUserActive(PDO $pdo, int $id, bool $ativo): void
 {
     $stmt = $pdo->prepare('UPDATE usuarios SET ativo = ? WHERE id = ?');
-    $stmt->execute([$ativo ? 1 : 0, $id]);
-}
-
-function findTutorByUsuarioId(PDO $pdo, int $usuarioId): ?array
-{
-    $stmt = $pdo->prepare('SELECT * FROM tutores WHERE usuario_id = ? LIMIT 1');
-    $stmt->execute([$usuarioId]);
-    $row = $stmt->fetch();
-    return $row ?: null;
-}
-
-function findVeterinarioByUsuarioId(PDO $pdo, int $usuarioId): ?array
-{
-    $stmt = $pdo->prepare('SELECT * FROM veterinarios WHERE usuario_id = ? LIMIT 1');
-    $stmt->execute([$usuarioId]);
-    $row = $stmt->fetch();
-    return $row ?: null;
+    $stmt->execute([(int)$ativo, $id]);
 }
 
 function upsertTutorProfile(PDO $pdo, int $usuarioId, array $data): void
 {
-    $existing = findTutorByUsuarioId($pdo, $usuarioId);
-    if ($existing) {
-        $stmt = $pdo->prepare('UPDATE tutores SET nome=?, cpf=?, telefone=?, email=?, endereco=?, cidade=? WHERE usuario_id=?');
-        $stmt->execute([
-            $data['nome'], $data['cpf'] ?? null, $data['telefone'] ?? null, $data['email'], $data['endereco'] ?? null, $data['cidade'] ?? null, $usuarioId
-        ]);
+    $exists = $pdo->prepare('SELECT id FROM tutores WHERE usuario_id = ? LIMIT 1');
+    $exists->execute([$usuarioId]);
+    $row = $exists->fetch();
+    if ($row) {
+        $stmt = $pdo->prepare('UPDATE tutores SET nome=?, email=?, telefone=?, cpf=?, endereco=?, cidade=?, ativo=? WHERE usuario_id=?');
+        $stmt->execute([$data['nome'], $data['email'], $data['telefone'] ?? null, $data['cpf'] ?? null, $data['endereco'] ?? null, $data['cidade'] ?? null, (int)($data['ativo'] ?? 1), $usuarioId]);
     } else {
-        $stmt = $pdo->prepare('INSERT INTO tutores (usuario_id, nome, cpf, telefone, email, endereco, cidade) VALUES (?,?,?,?,?,?,?)');
-        $stmt->execute([
-            $usuarioId, $data['nome'], $data['cpf'] ?? null, $data['telefone'] ?? null, $data['email'], $data['endereco'] ?? null, $data['cidade'] ?? null
-        ]);
+        $stmt = $pdo->prepare('INSERT INTO tutores (usuario_id, nome, email, telefone, cpf, endereco, cidade, ativo) VALUES (?,?,?,?,?,?,?,?)');
+        $stmt->execute([$usuarioId, $data['nome'], $data['email'], $data['telefone'] ?? null, $data['cpf'] ?? null, $data['endereco'] ?? null, $data['cidade'] ?? null, (int)($data['ativo'] ?? 1)]);
     }
 }
 
 function upsertVeterinarioProfile(PDO $pdo, int $usuarioId, array $data): void
 {
-    $existing = findVeterinarioByUsuarioId($pdo, $usuarioId);
-    if ($existing) {
-        $stmt = $pdo->prepare('UPDATE veterinarios SET nome=?, crmv=?, especialidade=?, telefone=?, email=?, ativo=? WHERE usuario_id=?');
-        $stmt->execute([
-            $data['nome'], $data['crmv'], $data['especialidade'] ?? null, $data['telefone'] ?? null, $data['email'], isset($data['ativo']) ? (int)$data['ativo'] : 1, $usuarioId
-        ]);
+    $exists = $pdo->prepare('SELECT id FROM veterinarios WHERE usuario_id = ? LIMIT 1');
+    $exists->execute([$usuarioId]);
+    $row = $exists->fetch();
+    if ($row) {
+        $stmt = $pdo->prepare('UPDATE veterinarios SET nome=?, email=?, telefone=?, crmv=?, especialidade=?, ativo=? WHERE usuario_id=?');
+        $stmt->execute([$data['nome'], $data['email'], $data['telefone'] ?? null, $data['crmv'] ?? null, $data['especialidade'] ?? null, (int)($data['ativo'] ?? 1), $usuarioId]);
     } else {
-        $stmt = $pdo->prepare('INSERT INTO veterinarios (usuario_id, nome, crmv, especialidade, telefone, email, ativo) VALUES (?,?,?,?,?,?,?)');
-        $stmt->execute([
-            $usuarioId, $data['nome'], $data['crmv'], $data['especialidade'] ?? null, $data['telefone'] ?? null, $data['email'], isset($data['ativo']) ? (int)$data['ativo'] : 1
-        ]);
+        $stmt = $pdo->prepare('INSERT INTO veterinarios (usuario_id, nome, email, telefone, crmv, especialidade, ativo) VALUES (?,?,?,?,?,?,?)');
+        $stmt->execute([$usuarioId, $data['nome'], $data['email'], $data['telefone'] ?? null, $data['crmv'] ?? null, $data['especialidade'] ?? null, (int)($data['ativo'] ?? 1)]);
     }
 }

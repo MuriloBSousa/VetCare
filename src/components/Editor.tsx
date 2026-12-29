@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { Modal, errorMêssage } from './ui'
+import { Modal, errorMessage } from './ui'
 import { cpfMask, phoneMask } from '../utils/format'
 import { Button } from './ui/button'
 export interface Field { key:string; label:string; type?:'text'|'email'|'password'|'number'|'date'|'time'|'datetime-local'|'textarea'|'select'|'checkbox'; required?:boolean; options?:{value:string;label:string;group?:string}[]; dependsOn?:string; min?:number; max?:number; full?:boolean; mask?:'cpf'|'phone'; placeholder?:string }
@@ -26,7 +26,7 @@ export function Editor({title,fields,initial,onSave,onClose,description}:{title:
  const {register,handleSubmit,watch,setValue,formState:{errors,isSubmitting}}=useForm({resolver:zodResolver(z.object(shape)),defaultValues:initial})
  const values=watch()
  const [error,setError]=useState('')
- return <Modal title={title} description={description} onClose={onClose} wide><form onSubmit={handleSubmit(v=>{try{onSave(v);onClose()}catch(e){setError(errorMêssage(e))}})}>
+ return <Modal title={title} description={description} onClose={onClose} wide><form onSubmit={handleSubmit(v=>{try{onSave(v);onClose()}catch(e){setError(errorMessage(e))}})}>
  <div className="form-grid">{fields.map(f=>{
   const reg=register(f.key)
   const common={...reg, ...(f.mask?{onChange:(e:React.ChangeEvent<HTMLInputElement>)=>{e.target.value=f.mask==='cpf'?cpfMask(e.target.value):phoneMask(e.target.value);reg.onChange(e)}}:{})}

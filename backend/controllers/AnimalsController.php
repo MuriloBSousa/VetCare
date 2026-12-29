@@ -99,6 +99,7 @@ function createAnimalController(): void
 
     $id = createAnimal($pdo, $data);
     $animal = findAnimalById($pdo, $id);
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'CRIAR','animais',$id,'Animal cadastrado');
     apiSuccess(['animal' => $animal], 'Animal cadastrado com sucesso.', 201);
 }
 
@@ -117,5 +118,6 @@ function updateAnimalController(int $id): void
 
     updateAnimal($pdo, $id, $data);
     $animal = findAnimalById($pdo, $id);
+    registrarAuditoria($pdo,(int)$auth['user']['id'],'ATUALIZAR','animais',$id,'Animal atualizado');
     apiSuccess(['animal' => $animal], 'Animal atualizado com sucesso.');
 }

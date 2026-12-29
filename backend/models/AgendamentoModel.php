@@ -1,22 +1,35 @@
 <?php
 declare(strict_types=1);
 
-function listAgendamentos(PDO $pdo, ?int $tutorId = null): array
+function listAgendamentos(PDO $pdo, ?int $tutorId = null, array $filters = []): array
 {
-    $sql = 'SELECT ag.id, ag.tutor_id, ag.animal_id, ag.veterinario_id, ag.servico_id, ag.inicio_em, ag.duracao_minutos, ag.motivo, ag.observacoes, ag.status,
-                   ag.confirmado_em, ag.cancelado_em, ag.concluido_em, ag.recusado_em, ag.created_at,
-                   t.nome AS tutor_nome, a.nome AS animal_nome, v.nome AS veterinario_nome, s.nome AS servico_nome
-            FROM agendamentos ag
+    $sql = 'FROM agendamentos ag
             INNER JOIN tutores t ON t.id = ag.tutor_id
             INNER JOIN animais a ON a.id = ag.animal_id
             INNER JOIN veterinarios v ON v.id = ag.veterinario_id
             INNER JOIN servicos_produtos s ON s.id = ag.servico_id';
+    $where = [];
     $params = [];
-    if ($tutorId !== null) { $sql .= ' WHERE ag.tutor_id = ?'; $params[] = $tutorId; }
-    $sql .= ' ORDER BY ag.inicio_em DESC, ag.id DESC';
-    $stmt = $pdo->prepare($sql);
+    if ($tutorId !== null) { $where[] = 'ag.tutor_id = ?'; $params[] = $tutorId; }
+    $q = trim((string)($filters['q'] ?? ''));
+    if ($q !== '') { $where[] = '(a.nome LIKE ? OR t.nome LIKE ? OR v.nome LIKE ? OR s.nome LIKE ?)'; $like='%'.$q.'%'; array_push($params,$like,$like,$like,$like); }
+    $status = trim((string)($filters['status'] ?? ''));
+    if ($status !== '') { $where[] = 'ag.status = ?'; $params[] = $status; }
+    $data = trim((string)($filters['data'] ?? ''));
+    if ($data !== '') { $where[] = 'DATE(ag.inicio_em) = ?'; $params[] = $data; }
+    $whereSql = $where ? (' WHERE ' . implode(' AND ', $where)) : '';
+
+    $count = $pdo->prepare('SELECT COUNT(*) as total ' . $sql . $whereSql);
+    $count->execute($params);
+    $total = (int)($count->fetch()['total'] ?? 0);
+
+    $select = 'SELECT ag.id, ag.tutor_id, ag.animal_id, ag.veterinario_id, ag.servico_id, ag.inicio_em, ag.duracao_minutos, ag.motivo, ag.observacoes, ag.status,
+                   ag.confirmado_em, ag.cancelado_em, ag.concluido_em, ag.recusado_em, ag.created_at,
+                   t.nome AS tutor_nome, a.nome AS animal_nome, v.nome AS veterinario_nome, s.nome AS servico_nome ' . $sql . $whereSql . ' ORDER BY ag.inicio_em DESC, ag.id DESC';
+    if (!empty($filters['limit'])) $select .= ' LIMIT ' . (int)$filters['limit'] . ' OFFSET ' . (int)($filters['offset'] ?? 0);
+    $stmt = $pdo->prepare($select);
     $stmt->execute($params);
-    return $stmt->fetchAll();
+    return ['items' => $stmt->fetchAll(), 'total' => $total];
 }
 
 function findAgendamentoById(PDO $pdo, int $id): ?array
