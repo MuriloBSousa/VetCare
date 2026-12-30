@@ -20,10 +20,11 @@ export function Dashboard() {
  useEffect(()=>{ (async()=>{
   try{
     const results = await Promise.allSettled([apiListAnimais(), apiListAgendamentos(), apiListAtendimentos(), apiListPagamentos()])
-    setAnimais(results[0].status==='fulfilled' ? (results[0].value as any[]) : [])
-    setAgs(results[1].status==='fulfilled' ? (results[1].value as any[]) : [])
-    setAtds(results[2].status==='fulfilled' ? (results[2].value as any[]) : [])
-    setPags(results[3].status==='fulfilled' ? (results[3].value as any[]) : [])
+    const asList = (v:any) => Array.isArray(v) ? v : (v?.items || [])
+    setAnimais(results[0].status==='fulfilled' ? asList(results[0].value) : [])
+    setAgs(results[1].status==='fulfilled' ? asList(results[1].value) : [])
+    setAtds(results[2].status==='fulfilled' ? asList(results[2].value) : [])
+    setPags(results[3].status==='fulfilled' ? asList(results[3].value) : [])
   } finally { setLoading(false) }
  })() },[])
 

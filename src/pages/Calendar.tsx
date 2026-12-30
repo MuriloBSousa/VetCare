@@ -10,7 +10,7 @@ export function Calendar({notify}:{notify:NoticeFn; openVisit?: (id:string)=>voi
  const [day,setDay] = useState('')
 
  async function load(){
-  try{ setLoading(true); setItems(await apiListAgendamentos()) }
+  try{ setLoading(true); const r:any = await apiListAgendamentos(); setItems(Array.isArray(r) ? r : (r?.items || [])) }
   catch(e:any){ notify(e?.message || 'Erro ao carregar agenda.', true) }
   finally{ setLoading(false) }
  }
