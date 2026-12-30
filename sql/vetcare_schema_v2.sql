@@ -1,4 +1,4 @@
-﻿-- ============================================================================
+-- ============================================================================
 -- VetCare - Schema v2 (RBAC + Domínio Clínico + Financeiro)
 -- SGBD: MySQL 8.0+ (InnoDB, utf8mb4)
 -- Prioridades v2 aplicadas:
@@ -805,3 +805,25 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ============================================================================
 -- FIM - VetCare Schema v2
 -- ============================================================================
+
+-- Sessao 4 (seguranca): controle de tentativas de login e reset de senha
+CREATE TABLE IF NOT EXISTS login_tentativas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL,
+  ip VARCHAR(64) NULL,
+  sucesso TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_login_tentativas_email_created (email, created_at),
+  INDEX idx_login_tentativas_ip_created (ip, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_password_resets_usuario (usuario_id),
+  INDEX idx_password_resets_token (token_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

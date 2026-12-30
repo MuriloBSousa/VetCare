@@ -17,6 +17,10 @@ function dispatch(string $method, string $path): void
     if ($method === 'POST' && $path === '/api/login') loginController();
     if ($method === 'GET' && $path === '/api/me') meController();
     if ($method === 'POST' && $path === '/api/logout') logoutController();
+    if ($method === 'POST' && $path === '/api/auth/refresh') refreshTokenController();
+    if ($method === 'POST' && $path === '/api/me/senha') changeMyPasswordController();
+    if ($method === 'POST' && $path === '/api/forgot-password') forgotPasswordController();
+    if ($method === 'POST' && $path === '/api/reset-password') resetPasswordController();
 
     if ($method === 'GET' && $path === '/api/usuarios') listUsersController();
     if ($method === 'POST' && $path === '/api/usuarios') createUserController();

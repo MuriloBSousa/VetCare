@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Settings2, Clock, PawPrint, Database, Download, RotateCcw } from 'lucide-react'
+import { Settings2, Clock, PawPrint, Database, Download, RotateCcw, Lock } from 'lucide-react'
 import { useDatabase } from '../hooks/useDatabase'
 import { Editor } from '../components/Editor'
 import { Modal, errorMessage, type NoticeFn } from '../components/ui'
 import { RegistryPage } from './Registries'
 import { exportData, reset } from '../services/storage'
 import { apiGetConfiguracoes, apiUpdateConfiguracoes } from '../services/catalogoApi'
+import { changeMyPassword } from '../services/auth'
 
 export function Settings({notify}:{notify:NoticeFn}) {
  const db=useDatabase()
@@ -36,7 +37,9 @@ export function Settings({notify}:{notify:NoticeFn}) {
  const download=()=>{const url=URL.createObjectURL(new Blob([exportData()],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='vetcare-backup.json';a.click();URL.revokeObjectURL(url);notify('Copia exportada.')}
 
  return <><div className="page-heading"><div><div className="eyebrow">GESTAO</div><h1>Configuracoes</h1><p>Configure a clinica e os cadastros auxiliares.</p></div></div>
- <div className="tabs">{[['clinica','Clínica',Settings2],['especies','Espécies',PawPrint],['racas','Raças',PawPrint],['veterinarios','Veterinários',Settings2],['dados','Dados locais',Database]].map(([id,label,Icon])=>{const I=Icon as typeof Clock;return <button className={tab===id?'active':''} key={String(id)} onClick={()=>setTab(String(id))}><I size={16}/>{String(label)}</button>})}</div>
+ <div className="tabs">{[['clinica','Clínica',Settings2],['especies','Espécies',PawPrint],['racas','Raças',PawPrint],['veterinarios','Veterinários',Settings2],['seguranca','Segurança',Lock],['dados','Dados locais',Database]].map(([id,label,Icon])=>{const I=Icon as typeof Clock;return <button className={tab===id?'active':''} key={String(id)} onClick={()=>setTab(String(id))}><I size={16}/>{String(label)}</button>})}</div>
+
+ {tab==='seguranca'&&<SecurityPanel notify={notify} />}
 
  {tab==='clinica'&&<section className="panel"><div className="panel-heading"><div><h2>Dados da clinica</h2><p>Informacoes gerais e agenda (salvas no banco via API).</p></div><button className="btn secondary" onClick={()=>setEdit('config')}>Editar</button></div>
  {loadingCfg ? <p className="muted">Carregando configuracoes...</p> : <div className="detail-grid">{[
@@ -65,4 +68,25 @@ export function Settings({notify}:{notify:NoticeFn}) {
 
  {resetMode&&<Modal title={resetMode==='demo'?'Restaurar demonstracao?':'Limpar registros locais?'} description="Isso afeta apenas o armazenamento local deste navegador (nao apaga o banco da API)." onClose={()=>setResetMode(null)}><div className="modal-actions"><button className="btn secondary" onClick={()=>setResetMode(null)}>Cancelar</button><button className="btn destructive" onClick={()=>{try{reset(resetMode==='demo');notify('Dados locais reiniciados.');setResetMode(null)}catch(e){notify(errorMessage(e),true)}}}>Confirmar</button></div></Modal>}
  </>
+}
+
+
+function SecurityPanel({notify}:{notify:NoticeFn}){
+  const [form,setForm]=useState({senha_atual:'',nova_senha:'',confirmacao:''})
+  const [saving,setSaving]=useState(false)
+  const set=(k:string,v:string)=>setForm(f=>({...f,[k]:v}))
+  return <section className="panel"><div className="panel-heading"><div><h2>Segurança da conta</h2><p>Altere sua senha. Por segurança, as outras sessões serão encerradas.</p></div></div>
+    <form className="form-grid" style={{maxWidth:720}} onSubmit={async(e)=>{e.preventDefault();
+      if(form.nova_senha.length<6) return notify('A nova senha deve ter no mínimo 6 caracteres.', true)
+      if(form.nova_senha!==form.confirmacao) return notify('A confirmação da senha não confere.', true)
+      try{ setSaving(true); const res:any = await changeMyPassword(form); notify(res?.message || 'Senha alterada com sucesso.'); setForm({senha_atual:'',nova_senha:'',confirmacao:''}) }
+      catch(err){ notify(errorMessage(err), true) }
+      finally{ setSaving(false) }
+    }}>
+      <label className="field"><span>Senha atual</span><input type="password" value={form.senha_atual} onChange={e=>set('senha_atual',e.target.value)} required /></label>
+      <label className="field"><span>Nova senha</span><input type="password" value={form.nova_senha} onChange={e=>set('nova_senha',e.target.value)} required /></label>
+      <label className="field"><span>Confirmar nova senha</span><input type="password" value={form.confirmacao} onChange={e=>set('confirmacao',e.target.value)} required /></label>
+      <div className="modal-actions" style={{gridColumn:'1 / -1', justifyContent:'flex-start'}}><button className="btn primary" disabled={saving}>{saving?'Salvando...':'Alterar senha'}</button></div>
+    </form>
+  </section>
 }

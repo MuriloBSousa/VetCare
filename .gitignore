@@ -1,4 +1,24 @@
+﻿# Dependencies
 node_modules/
+VetCare-main/node_modules/
+
+# Build
 dist/
+VetCare-main/dist/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+backend/.env
+VetCare-main/.env
+
+# Logs
 *.log
-artifacts/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

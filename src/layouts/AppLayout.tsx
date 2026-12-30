@@ -44,7 +44,7 @@ const roleLabel: Record<Perfil,string> = { admin:'Administrador', veterinario:'V
 
 export function AppLayout({children}:{children:ReactNode}) {
  const [menu,setMenu]=useState(false),location=useLocation(),db=useDatabase(),user=useAuth()
- const role = user?.perfil ?? 'admin'
+ const role = (user?.perfil ?? 'admin') as Perfil
  const nav = buildGroups(role)
  const current=nav.flatMap(g=>g.links).find(l=>l[0]===location.pathname)?.[1]??'Dashboard'
  return <div className="app-shell">

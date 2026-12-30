@@ -1,12 +1,28 @@
 <?php
 declare(strict_types=1);
 
+
+function loadEnv(string $path): void {
+    if (!is_file($path)) return;
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) continue;
+        [$k,$v] = explode('=', $line, 2);
+        $k = trim($k); $v = trim($v);
+        if ($k === '') continue;
+        if ((str_starts_with($v,'"') && str_ends_with($v,'"')) || (str_starts_with($v,"'") && str_ends_with($v,"'"))) $v = substr($v,1,-1);
+        if (getenv($k) === false) { putenv($k.'='.$v); $_ENV[$k]=$v; }
+    }
+}
+loadEnv(__DIR__ . '/../.env');
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../helpers/audit.php';
 require_once __DIR__ . '/../helpers/pagination.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/UserModel.php';
+require_once __DIR__ . '/../models/AuthSecurityModel.php';
 require_once __DIR__ . '/../models/TutorModel.php';
 require_once __DIR__ . '/../models/AnimalModel.php';
 require_once __DIR__ . '/../models/AgendamentoModel.php';
