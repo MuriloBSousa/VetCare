@@ -10,6 +10,7 @@ O projeto evoluiu em etapas:
 - **v2.2.0 (Sessão 3 concluída):** paginação/filtros no backend (usuários, agendamentos, pagamentos, atendimentos, prontuários e auditoria), auditoria ampliada nas operações de escrita (usuários, agendamentos, atendimentos, prontuários, pagamentos, itens, tutores, animais e catálogo/configurações) e melhorias de UX com filtros/paginação/loading/estados vazios nas telas principais (Usuários, Agendamentos, Financeiro, Relatórios/Auditoria).
 - **v2.3.0 (Sessão 4 concluída):** segurança/autenticação reforçada (limite de tentativas de login, refresh de sessão/token, troca de senha, fluxo de esqueci/redefinir senha), CORS configurável por ambiente, carregamento de .env no backend e telas de login/configurações atualizadas.
 - **v2.3.1 (hotfix):** correção de tela em branco após login (compatibilidade do Dashboard/Agenda com respostas paginadas da API).
+- **v2.4.0:** landing page de apresentação, cadastro público (tutor) e fluxo de login/cadastro com Google (OAuth) integrado ao backend/front.
 
 ---
 

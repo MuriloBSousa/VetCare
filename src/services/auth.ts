@@ -43,6 +43,23 @@ function mapUser(apiUser: any): any {
 export function subscribeAuth(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn) } }
 export function getSessionUser(): any { return currentUser }
 
+export async function register(payload: {nome:string; email:string; senha:string; confirmacao:string; telefone?:string}): Promise<any> {
+  const res = await api<{ data: { token: string; user: any } }>('/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  setToken(res.data.token)
+  currentUser = mapUser(res.data.user)
+  writeUser(currentUser)
+  notify()
+  return currentUser
+}
+
+export async function getGoogleAuthUrl(): Promise<string> {
+  const res = await api<{ data: { url: string } }>('/auth/google/url')
+  return res.data.url
+}
+
 export async function login(email: string, senha: string): Promise<any> {
   const res = await api<{ data: { token: string; user: any } }>('/login', {
     method: 'POST',
@@ -104,4 +121,22 @@ export function requireAdmin(actor: any): asserts actor is any {
   if (!actor || actor.perfil !== 'admin') throw new Error('Apenas o administrador pode realizar esta acao.')
 }
 
+function consumeGoogleCallback() {
+  try {
+    const url = new URL(window.location.href)
+    const token = url.searchParams.get('google_token')
+    const err = url.searchParams.get('google_error')
+    if (token) {
+      setToken(token)
+      url.searchParams.delete('google_token')
+      window.history.replaceState({}, '', url.pathname + (url.search ? '?' + url.searchParams.toString() : '') + url.hash)
+    }
+    if (err) {
+      sessionStorage.setItem('vetcare.google_error', err)
+      url.searchParams.delete('google_error')
+      window.history.replaceState({}, '', url.pathname + (url.search ? '?' + url.searchParams.toString() : '') + url.hash)
+    }
+  } catch {}
+}
+consumeGoogleCallback()
 void refreshMe()

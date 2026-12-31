@@ -1,125 +1,91 @@
-﻿PRÃ“XIMOS PASSOS - VETCARE (V2)
-Atualizado em: 26/12/2026
+﻿PROXIMOS PASSOS - VETCARE
+Atualizado em: 31/12/2026
 
 STATUS ATUAL
-- v2.0.0 publicada no GitHub (main + tag v2.0.0).
-- Backend PHP + MySQL (RBAC) implementado para os mÃ³dulos principais.
-- Front React integrado com a API nos fluxos principais.
-- Teste local validado (PHP embutido e XAMPP).
+- v2.3.1 publicada no GitHub (main + tags).
+- Backend PHP + MySQL (RBAC) com API integrada ao front.
+- Sessões concluídas: migração de módulos para API, melhorias de UX/paginação/auditoria (Sessão 3) e segurança/autenticação (Sessão 4 base).
+- Landing page criada (apresentação do sistema) + fluxo de login/cadastro no modal.
+- Cadastro público (Tutor) implementado.
+- Login/cadastro com Google implementado no código (backend + front), faltando finalizar configuração/teste.
 
 ==================================================
-1) CONSOLIDAÃ‡ÃƒO DO AMBIENTE (IMEDIATO)
+1) FINALIZAR LOGIN/CADASTRO COM GOOGLE (PENDENTE)
 ==================================================
-[ ] Confirmar que o ambiente XAMPP estÃ¡ usando a mesma versÃ£o do projeto que foi enviada ao GitHub.
-[ ] Manter o arquivo .env do front configurado com a URL correta da API (VITE_API_URL).
-[ ] Garantir que o banco "vetcare" no MySQL estÃ¡ com schema/seed v2 importados.
+[x] Implementar endpoints no backend (/api/register, /api/auth/google/url, /api/auth/google/callback).
+[x] Implementar botão "Continuar com Google" e cadastro público na tela de login/landing.
+[x] Criar backend/.env.example com variáveis do Google.
+[ ] Preencher backend/.env com credenciais reais:
+    - GOOGLE_CLIENT_ID
+    - GOOGLE_CLIENT_SECRET
+    - GOOGLE_REDIRECT_URI
+    - FRONTEND_URL
+[ ] No Google Cloud Console (OAuth Client Web):
+    - Confirmar Authorized redirect URI exatamente igual ao .env:
+      http://localhost/VetCare/backend/public/api/auth/google/callback
+    - Confirmar Authorized JavaScript origins:
+      http://localhost:5173
+      http://localhost
+[ ] Em OAuth consent screen (modo Testing): adicionar e-mail(s) de teste.
+[ ] Testar fluxo completo:
+    - Criar conta (e-mail/senha)
+    - Entrar com Google (conta nova)
+    - Entrar com Google (conta já existente)
+    - Validar criação automática de usuário/perfil Tutor no primeiro login Google
+
+==================================================
+2) CONSOLIDAÇÃO DO AMBIENTE (XAMPP / LOCAL)
+==================================================
+[ ] Confirmar que C:\xampp\htdocs\VetCare está sincronizado com o repo oficial.
+[ ] Manter .env do front (VITE_API_URL) correto para o XAMPP.
+[ ] Manter backend/.env configurado (DB + CORS + Google) sem commitar segredos.
+[ ] Garantir MySQL ativo no XAMPP antes dos testes.
 [ ] Fazer backup do banco local (dump .sql).
 
-Comandos Ãºteis (dev):
-- Backend: cd backend && php -S localhost:8000 -t public
-- Front: npm install && npm run dev
-
-Exemplo de .env (front):
-VITE_API_URL=http://localhost/VetCare/backend/public/api
+==================================================
+3) MELHORIAS DE API E REGRAS DE NEGÓCIO
+==================================================
+[ ] Revisar regras de agendamento (janelas, bloqueios, reagendamento).
+[ ] Melhorar fluxo de atendimento/prontuário (anexos, histórico mais detalhado).
+[ ] Revisar permissões RBAC por ação/tela (ajustes finos).
+[ ] Padronizar validações e mensagens em endpoints restantes.
 
 ==================================================
-2) MIGRAR MÃ“DULOS RESTANTES PARA API (BACKEND + FRONT)
+4) SEGURANÇA E AUTENTICAÇÃO (EVOLUÇÃO)
 ==================================================
-Objetivo: remover dependÃªncia do LocalStorage nos cadastros/configuraÃ§Ãµes restantes.
-
-[ ] EspÃ©cies
-    - Criar endpoints CRUD no backend (listar/criar/editar/ativar-desativar)
-    - Migrar tela de EspÃ©cies no front para API
-
-[ ] RaÃ§as
-    - Criar endpoints CRUD no backend
-    - Migrar tela de RaÃ§as no front para API (com vÃ­nculo por espÃ©cie)
-
-[ ] ServiÃ§os e Produtos (CatÃ¡logo)
-    - Criar endpoints CRUD no backend (serviÃ§os/produtos)
-    - Migrar tela de CatÃ¡logo no front para API
-
-[ ] VeterinÃ¡rios (cadastro)
-    - Criar endpoints CRUD no backend (e vÃ­nculo com usuÃ¡rio/perfil)
-    - Migrar tela de VeterinÃ¡rios no front para API
-
-[ ] ConfiguraÃ§Ãµes da clÃ­nica
-    - Criar endpoint(s) para ler/salvar configuraÃ§Ãµes no banco
-    - Migrar tela de ConfiguraÃ§Ãµes no front para API
+[x] Limite de tentativas de login.
+[x] Troca de senha autenticada.
+[x] Fluxo "esqueci minha senha" / redefinição por token (local).
+[ ] Definir envio real de e-mail para redefinição (produção).
+[ ] Avaliar refresh token com rotação/expiração mais robusta (produção).
+[ ] Revisar CORS para ambiente de produção (origens específicas).
 
 ==================================================
-3) MELHORIAS DE API E REGRAS DE NEGÃ“CIO
+5) FINANCEIRO (EVOLUÇÃO)
 ==================================================
-[ ] PaginaÃ§Ã£o e filtros no backend (usuÃ¡rios, agendamentos, pagamentos, auditoria etc.)
-[ ] Padronizar validaÃ§Ãµes e mensagens de erro em todos os endpoints
-[ ] Registrar auditoria em todas as operaÃ§Ãµes de escrita (create/update/status/cancel)
-[ ] Melhorar regras de agendamento (janelas de atendimento, bloqueios, reagendamento)
-[ ] Melhorar fluxo de atendimento/prontuÃ¡rio (anexos, histÃ³rico mais detalhado)
-[ ] Revisar permissÃµes RBAC por aÃ§Ã£o/tela (ajustes finos)
+[ ] Integrar gateway real de pagamento (PIX/cartão) em homologação.
+[ ] Registrar callbacks/webhooks com validação.
+[ ] Melhorar conciliação de status (pendente/pago/falhou/estornado).
+[ ] Relatórios financeiros mais completos.
 
 ==================================================
-4) SEGURANÃ‡A E AUTENTICAÃ‡ÃƒO
+6) QUALIDADE (TESTES E PADRÃO)
 ==================================================
-[ ] Definir polÃ­tica de expiraÃ§Ã£o/renovaÃ§Ã£o de token (refresh token ou revalidaÃ§Ã£o)
-[ ] Implementar "troca de senha" / "esqueci minha senha" (com token de reset)
-[ ] Limitar tentativas de login (proteÃ§Ã£o bÃ¡sica contra brute force)
-[ ] Revisar CORS para ambientes de produÃ§Ã£o (origens especÃ­ficas)
-[ ] Garantir que variÃ¡veis sensÃ­veis fiquem fora do Git (.envs, credenciais)
+[ ] Criar testes automatizados da API (PHPUnit ou testes de endpoint).
+[ ] Criar testes do front (componentes/fluxos principais).
+[ ] Checklist de testes manuais (login, cadastro, Google OAuth, CRUDs, RBAC, agendamento, pagamento).
+[ ] Padronizar lint/format (PHP e TS/React).
 
 ==================================================
-5) FINANCEIRO (EVOLUÃ‡ÃƒO)
+7) DEPLOY / PUBLICAÇÃO
 ==================================================
-[ ] Integrar gateway real de pagamento (PIX/cartÃ£o) em ambiente de homologaÃ§Ã£o
-[ ] Registrar callbacks/webhooks de pagamento com validaÃ§Ã£o
-[ ] Melhorar conciliaÃ§Ã£o de status (pendente/pago/falhou/estornado)
-[ ] RelatÃ³rios financeiros mais completos (por perÃ­odo, forma, serviÃ§o, veterinÃ¡rio)
+[ ] Definir ambiente de homologação.
+[ ] Configurar variáveis de ambiente (backend/front).
+[ ] Configurar HTTPS e domínio.
+[ ] Publicar versão estável.
 
 ==================================================
-6) QUALIDADE (TESTES E PADRÃƒO)
+HISTÓRICO RÁPIDO (RECENTE)
 ==================================================
-[ ] Criar testes automatizados da API (PHPUnit ou testes de endpoint)
-[ ] Criar testes do front (componentes/fluxos principais)
-[ ] Adicionar checklist de testes manuais (login, CRUDs, RBAC, agendamento, pagamento)
-[ ] Padronizar lint/format (PHP e TS/React)
-
-==================================================
-7) DEPLOY / PUBLICAÃ‡ÃƒO
-==================================================
-[ ] Definir ambiente de produÃ§Ã£o (hospedagem PHP/MySQL)
-[ ] Configurar variÃ¡veis de ambiente do backend (DB_HOST, DB_NAME, DB_USER, DB_PASS etc.)
-[ ] Configurar VITE_API_URL do front para produÃ§Ã£o
-[ ] Gerar build do front (npm run build) e publicar
-[ ] Configurar HTTPS e CORS de produÃ§Ã£o
-[ ] Criar rotina de backup do banco
-
-==================================================
-8) SUGESTÃƒO DE ORDEM PRÃTICA (PRÃ“XIMAS SESSÃ•ES)
-==================================================
-SessÃ£o 1:
-- Migrar EspÃ©cies/RaÃ§as/ServiÃ§os/VeterinÃ¡rios para API (CRUD completo)
-
-SessÃ£o 2:
-- Migrar ConfiguraÃ§Ãµes para API
-- Revisar RBAC e validaÃ§Ãµes
-
-SessÃ£o 3:
-- PaginaÃ§Ã£o/filtros + auditoria completa
-- Melhorias de UX (loading/erros/tabelas)
-
-SessÃ£o 4:
-- SeguranÃ§a (reset de senha, expiraÃ§Ã£o de token)
-- PreparaÃ§Ã£o para deploy/homologaÃ§Ã£o
-
-==================================================
-OBSERVAÃ‡Ã•ES
-==================================================
-- Credenciais de teste (seed): senha 123456
-  - admin@vetcare.com
-  - ana.souza@vetcare.com
-  - carlos.lima@vetcare.com
-  - mariana.costa@email.com (tutora) etc.
-
-- Se for rodar no XAMPP, lembrar:
-  - API: http://localhost/VetCare/backend/public/api/health
-  - Front (.env): VITE_API_URL=http://localhost/VetCare/backend/public/api
-
+- 30/12/2026: Sessão 3 concluída (paginação/filtros/auditoria/UX) e Sessão 4 base (segurança/auth).
+- 31/12/2026: Landing page + cadastro público (Tutor) + fluxo Google OAuth (código pronto; falta configurar/testar credenciais no Google Cloud/.env).

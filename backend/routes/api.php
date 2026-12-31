@@ -15,6 +15,9 @@ function dispatch(string $method, string $path): void
     if ($method === 'GET' && $path === '/api/health') apiSuccess(['status' => 'ok'], 'API VetCare ativa.');
 
     if ($method === 'POST' && $path === '/api/login') loginController();
+    if ($method === 'POST' && $path === '/api/register') registerPublicController();
+    if ($method === 'GET' && $path === '/api/auth/google/url') googleAuthUrlController();
+    if ($method === 'GET' && $path === '/api/auth/google/callback') googleCallbackController();
     if ($method === 'GET' && $path === '/api/me') meController();
     if ($method === 'POST' && $path === '/api/logout') logoutController();
     if ($method === 'POST' && $path === '/api/auth/refresh') refreshTokenController();

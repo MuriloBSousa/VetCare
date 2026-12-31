@@ -197,3 +197,201 @@ function resetPasswordController(): void
 
     apiSuccess(null, 'Senha redefinida com sucesso. Faça login com a nova senha.');
 }
+
+
+function registerPublicController(): void
+{
+    $body = getJsonInput();
+    $nome = trim((string)($body['nome'] ?? ''));
+    $email = trim((string)($body['email'] ?? ''));
+    $senha = (string)($body['senha'] ?? '');
+    $confirm = (string)($body['confirmacao'] ?? $body['confirmar_senha'] ?? '');
+    $telefone = trim((string)($body['telefone'] ?? ''));
+
+    $errors = [];
+    if ($nome === '') $errors['nome'] = ['Nome é obrigatório.'];
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = ['E-mail inválido.'];
+    if (strlen($senha) < 6) $errors['senha'] = ['Senha deve ter no mínimo 6 caracteres.'];
+    if ($confirm !== '' && $confirm !== $senha) $errors['confirmacao'] = ['A confirmação da senha não confere.'];
+    if (!empty($errors)) apiError('Dados inválidos.', 422, $errors);
+
+    $pdo = db();
+    if (emailExists($pdo, strtolower($email))) apiError('Este e-mail já está cadastrado.', 422, ['email' => ['Este e-mail já está cadastrado.']]);
+
+    $role = findRoleBySlug($pdo, 'tutor');
+    if (!$role) apiError('Perfil de tutor não encontrado.', 500);
+
+    $pdo->beginTransaction();
+    try {
+        $userId = createUser($pdo, [
+            'nome' => $nome,
+            'email' => strtolower($email),
+            'senha_hash' => password_hash($senha, PASSWORD_DEFAULT),
+            'telefone' => $telefone ?: null,
+            'cpf' => null,
+            'ativo' => 1,
+        ]);
+        replaceUserRole($pdo, $userId, (int)$role['id']);
+        upsertTutorProfile($pdo, $userId, [
+            'nome' => $nome,
+            'email' => strtolower($email),
+            'telefone' => $telefone ?: null,
+            'cpf' => null,
+            'endereco' => null,
+            'cidade' => null,
+            'ativo' => 1,
+        ]);
+        registrarAuditoria($pdo, $userId, 'CRIAR', 'usuarios', $userId, 'Cadastro público (tutor).');
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+
+    $user = findUserById($pdo, $userId);
+    $roles = getUserRoles($pdo, $userId);
+    $permissions = getUserPermissions($pdo, $userId);
+
+    $token = bin2hex(random_bytes(32));
+    $tokenHash = hash('sha256', $token);
+    $expiresAt = (new DateTimeImmutable('+1 day'))->format('Y-m-d H:i:s');
+    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+    $userAgent = isset($_SERVER['HTTP_USER_AGENT']) ? substr((string) $_SERVER['HTTP_USER_AGENT'], 0, 255) : null;
+    createUserSession($pdo, $userId, $tokenHash, $ip, $userAgent, $expiresAt);
+
+    apiSuccess([
+        'token' => $token,
+        'token_type' => 'Bearer',
+        'expires_at' => $expiresAt,
+        'user' => [
+            'id' => (int)$user['id'],
+            'nome' => $user['nome'],
+            'email' => $user['email'],
+            'telefone' => $user['telefone'],
+            'cpf' => $user['cpf'],
+            'ativo' => (bool)$user['ativo'],
+            'papeis' => $roles,
+            'permissoes' => $permissions,
+        ],
+    ], 'Conta criada com sucesso.', 201);
+}
+
+function googleAuthUrlController(): void
+{
+    $clientId = trim((string)(getenv('GOOGLE_CLIENT_ID') ?: ''));
+    $redirectUri = trim((string)(getenv('GOOGLE_REDIRECT_URI') ?: ''));
+    if ($clientId === '' || $redirectUri === '') {
+        apiError('Login com Google não configurado. Defina GOOGLE_CLIENT_ID e GOOGLE_REDIRECT_URI no .env do backend.', 400);
+    }
+    $state = bin2hex(random_bytes(16));
+    $_SESSION['google_oauth_state'] = $state;
+    $params = http_build_query([
+        'client_id' => $clientId,
+        'redirect_uri' => $redirectUri,
+        'response_type' => 'code',
+        'scope' => 'openid email profile',
+        'state' => $state,
+        'prompt' => 'select_account',
+        'access_type' => 'online',
+    ]);
+    apiSuccess(['url' => 'https://accounts.google.com/o/oauth2/v2/auth?' . $params], 'URL gerada.');
+}
+
+function googleCallbackController(): void
+{
+    $code = trim((string)($_GET['code'] ?? ''));
+    $state = trim((string)($_GET['state'] ?? ''));
+    $frontend = trim((string)(getenv('FRONTEND_URL') ?: 'http://localhost:5173'));
+
+    $fail = function(string $msg) use ($frontend) {
+        $url = $frontend . (str_contains($frontend,'?') ? '&' : '/?') . 'google_error=' . urlencode($msg);
+        header('Location: ' . $url);
+        exit;
+    };
+
+    if ($code === '') $fail('Código do Google ausente.');
+    $sessionState = $_SESSION['google_oauth_state'] ?? '';
+    if ($sessionState && $state !== $sessionState) $fail('Estado OAuth inválido. Tente novamente.');
+    unset($_SESSION['google_oauth_state']);
+
+    $clientId = trim((string)(getenv('GOOGLE_CLIENT_ID') ?: ''));
+    $clientSecret = trim((string)(getenv('GOOGLE_CLIENT_SECRET') ?: ''));
+    $redirectUri = trim((string)(getenv('GOOGLE_REDIRECT_URI') ?: ''));
+    if ($clientId === '' || $clientSecret === '' || $redirectUri === '') $fail('Google OAuth não configurado no servidor.');
+
+    // troca code por token
+    $tokenRes = @file_get_contents('https://oauth2.googleapis.com/token', false, stream_context_create([
+        'http' => [
+            'method' => 'POST',
+            'header' => "Content-Type: application/x-www-form-urlencoded
+",
+            'content' => http_build_query([
+                'code' => $code,
+                'client_id' => $clientId,
+                'client_secret' => $clientSecret,
+                'redirect_uri' => $redirectUri,
+                'grant_type' => 'authorization_code',
+            ]),
+            'ignore_errors' => true,
+            'timeout' => 15,
+        ]
+    ]));
+    $tokenData = json_decode((string)$tokenRes, true);
+    $accessToken = $tokenData['access_token'] ?? null;
+    if (!$accessToken) $fail('Falha ao autenticar com o Google.');
+
+    $infoRes = @file_get_contents('https://www.googleapis.com/oauth2/v2/userinfo', false, stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'header' => "Authorization: Bearer {$accessToken}
+",
+            'ignore_errors' => true,
+            'timeout' => 15,
+        ]
+    ]));
+    $info = json_decode((string)$infoRes, true);
+    $email = strtolower(trim((string)($info['email'] ?? '')));
+    $nome = trim((string)($info['name'] ?? ''));
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) $fail('Não foi possível obter o e-mail da conta Google.');
+
+    $pdo = db();
+    $user = findUserByEmail($pdo, $email);
+    if (!$user) {
+        $role = findRoleBySlug($pdo, 'tutor');
+        if (!$role) $fail('Perfil de tutor não encontrado.');
+        $pdo->beginTransaction();
+        try {
+            $userId = createUser($pdo, [
+                'nome' => $nome !== '' ? $nome : $email,
+                'email' => $email,
+                'senha_hash' => password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+                'telefone' => null,
+                'cpf' => null,
+                'ativo' => 1,
+            ]);
+            replaceUserRole($pdo, $userId, (int)$role['id']);
+            upsertTutorProfile($pdo, $userId, ['nome'=>$nome !== '' ? $nome : $email,'email'=>$email,'telefone'=>null,'cpf'=>null,'endereco'=>null,'cidade'=>null,'ativo'=>1]);
+            registrarAuditoria($pdo, $userId, 'CRIAR', 'usuarios', $userId, 'Cadastro via Google (tutor).');
+            $pdo->commit();
+            $user = findUserById($pdo, $userId);
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            $fail('Erro ao criar conta com Google.');
+        }
+    }
+
+    if ((int)$user['ativo'] !== 1) $fail('Usuário inativo. Procure o administrador.');
+
+    $token = bin2hex(random_bytes(32));
+    $tokenHash = hash('sha256', $token);
+    $expiresAt = (new DateTimeImmutable('+1 day'))->format('Y-m-d H:i:s');
+    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+    $userAgent = isset($_SERVER['HTTP_USER_AGENT']) ? substr((string) $_SERVER['HTTP_USER_AGENT'], 0, 255) : null;
+    createUserSession($pdo, (int)$user['id'], $tokenHash, $ip, $userAgent, $expiresAt);
+    updateLastLogin($pdo, (int)$user['id']);
+    registrarAuditoria($pdo, (int)$user['id'], 'LOGIN_GOOGLE', 'usuarios', (int)$user['id'], 'Login via Google.');
+
+    $url = $frontend . (str_contains($frontend,'?') ? '&' : '/?') . 'google_token=' . urlencode($token);
+    header('Location: ' . $url);
+    exit;
+}

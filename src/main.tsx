@@ -17,7 +17,7 @@ import { Records, Finance } from './pages/ClinicalFinance'
 import { Calendar } from './pages/Calendar'
 import { Settings } from './pages/Settings'
 import { Reports } from './pages/Reports'
-import { Login } from './pages/Login'
+import { Landing } from './pages/Landing'
 import { Users } from './pages/Users'
 import { useNotice } from './components/ui'
 import { useAuth } from './hooks/useAuth'
@@ -26,7 +26,7 @@ import './style.css'
 function Protected() {
  const user = useAuth()
  const {notify,toast}=useNotice(),[visit,setVisit]=useState(''),navigate=useNavigate()
- if (!user) return <Login/>
+ if (!user) return <Landing/>
  const role = user.perfil
  const openAnimal=(id:string)=>navigate('/prontuarios?animal='+encodeURIComponent(id))
  const deny = <Navigate to="/" replace/>
