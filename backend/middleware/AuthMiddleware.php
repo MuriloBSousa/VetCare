@@ -64,3 +64,8 @@ function requirePermission(array $auth, string $permission): void
         ]);
     }
 }
+
+function isAdmin(array $auth): bool {
+    $roles = array_map(fn($r) => $r['slug'] ?? '', $auth['roles'] ?? []);
+    return in_array('admin', $roles, true);
+}

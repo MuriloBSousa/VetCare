@@ -108,7 +108,7 @@ tbody tr:hover{background:#f9fcfa}
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:600;white-space:nowrap;background:#e9efec;color:#51635b}
 .badge i{width:6px;height:6px;border-radius:50%;background:currentColor}
 .badge-confirmado,.badge-concluido,.badge-pago,.badge-ativo{background:#e1f3e9;color:#237352}
-.badge-pendente{background:#fff1d6;color:#916119}.badge-recusado,.badge-cancelado,.badge-inativo{background:#fce7e7;color:#a7353b}
+.badge-pendente,.badge-a_remarcar{background:#fff1d6;color:#916119}.badge-recusado,.badge-cancelado,.badge-inativo{background:#fce7e7;color:#a7353b}
 .badge-em_andamento,.badge-servico,.badge-agendado{background:#e4f0f8;color:#376a8c}
 .table-toolbar,.calendar-toolbar{padding:17px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .table-toolbar h2{margin-right:auto}

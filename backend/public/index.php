@@ -31,6 +31,7 @@ require_once __DIR__ . '/../models/AtendimentoModel.php';
 require_once __DIR__ . '/../models/ProntuarioModel.php';
 require_once __DIR__ . '/../models/FinanceiroModel.php';
 require_once __DIR__ . '/../models/RelatorioModel.php';
+require_once __DIR__ . '/../models/DisponibilidadeModel.php';
 require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../controllers/AuthController.php';
 require_once __DIR__ . '/../controllers/UsersController.php';
@@ -42,6 +43,7 @@ require_once __DIR__ . '/../controllers/ProntuariosController.php';
 require_once __DIR__ . '/../controllers/FinanceiroController.php';
 require_once __DIR__ . '/../controllers/RelatoriosController.php';
 require_once __DIR__ . '/../controllers/CatalogoController.php';
+require_once __DIR__ . '/../controllers/DisponibilidadeController.php';
 require_once __DIR__ . '/../routes/api.php';
 
 handleCors();

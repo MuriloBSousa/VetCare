@@ -214,11 +214,11 @@ function upsertTutorProfile(PDO $pdo, int $usuarioId, array $data): void
     $exists->execute([$usuarioId]);
     $row = $exists->fetch();
     if ($row) {
-        $stmt = $pdo->prepare('UPDATE tutores SET nome=?, email=?, telefone=?, cpf=?, endereco=?, cidade=?, ativo=? WHERE usuario_id=?');
-        $stmt->execute([$data['nome'], $data['email'], $data['telefone'] ?? null, $data['cpf'] ?? null, $data['endereco'] ?? null, $data['cidade'] ?? null, (int)($data['ativo'] ?? 1), $usuarioId]);
+        $stmt = $pdo->prepare('UPDATE tutores SET nome=?, email=?, telefone=?, cpf=?, endereco=?, cidade=? WHERE usuario_id=?');
+        $stmt->execute([$data['nome'], $data['email'], $data['telefone'] ?? null, $data['cpf'] ?? null, $data['endereco'] ?? null, $data['cidade'] ?? null, $usuarioId]);
     } else {
-        $stmt = $pdo->prepare('INSERT INTO tutores (usuario_id, nome, email, telefone, cpf, endereco, cidade, ativo) VALUES (?,?,?,?,?,?,?,?)');
-        $stmt->execute([$usuarioId, $data['nome'], $data['email'], $data['telefone'] ?? null, $data['cpf'] ?? null, $data['endereco'] ?? null, $data['cidade'] ?? null, (int)($data['ativo'] ?? 1)]);
+        $stmt = $pdo->prepare('INSERT INTO tutores (usuario_id, nome, email, telefone, cpf, endereco, cidade) VALUES (?,?,?,?,?,?,?)');
+        $stmt->execute([$usuarioId, $data['nome'], $data['email'], $data['telefone'] ?? null, $data['cpf'] ?? null, $data['endereco'] ?? null, $data['cidade'] ?? null]);
     }
 }
 

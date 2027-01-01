@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+function passwordStrengthErrors(string $senha): array {
+    $errs = [];
+    if (strlen($senha) < 6) $errs[] = 'A senha deve ter no mínimo 6 caracteres.';
+    if (!preg_match('/[A-Z]/', $senha)) $errs[] = 'A senha deve conter pelo menos 1 letra maiúscula.';
+    if (!preg_match('/[0-9]/', $senha)) $errs[] = 'A senha deve conter pelo menos 1 número.';
+    if (!preg_match('/[^A-Za-z0-9]/', $senha)) $errs[] = 'A senha deve conter pelo menos 1 caractere especial.';
+    return $errs;
+}
+
 function authDebugEnabled(): bool
 {
     $v = strtolower((string)(getenv('APP_DEBUG') ?: getenv('APP_ENV') ?: 'local'));
@@ -128,7 +137,8 @@ function changeMyPasswordController(): void
 
     $errors = [];
     if ($atual === '') $errors['senha_atual'] = ['Informe a senha atual.'];
-    if (strlen($nova) < 6) $errors['nova_senha'] = ['A nova senha deve ter no mínimo 6 caracteres.'];
+    $pwErrs = passwordStrengthErrors($nova);
+    if (!empty($pwErrs)) $errors['nova_senha'] = $pwErrs;
     if ($confirm !== '' && $confirm !== $nova) $errors['confirmacao'] = ['A confirmação da senha não confere.'];
     if (!empty($errors)) apiError('Dados inválidos.', 422, $errors);
 
@@ -178,7 +188,8 @@ function resetPasswordController(): void
 
     $errors = [];
     if ($token === '') $errors['token'] = ['Token é obrigatório.'];
-    if (strlen($nova) < 6) $errors['nova_senha'] = ['A nova senha deve ter no mínimo 6 caracteres.'];
+    $pwErrs = passwordStrengthErrors($nova);
+    if (!empty($pwErrs)) $errors['nova_senha'] = $pwErrs;
     if ($confirm !== '' && $confirm !== $nova) $errors['confirmacao'] = ['A confirmação da senha não confere.'];
     if (!empty($errors)) apiError('Dados inválidos.', 422, $errors);
 
@@ -207,19 +218,25 @@ function registerPublicController(): void
     $senha = (string)($body['senha'] ?? '');
     $confirm = (string)($body['confirmacao'] ?? $body['confirmar_senha'] ?? '');
     $telefone = trim((string)($body['telefone'] ?? ''));
+    $perfil = trim((string)($body['perfil'] ?? 'tutor'));
+    $crmv = trim((string)($body['crmv'] ?? ''));
+    $especialidade = trim((string)($body['especialidade'] ?? ''));
 
     $errors = [];
     if ($nome === '') $errors['nome'] = ['Nome é obrigatório.'];
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = ['E-mail inválido.'];
-    if (strlen($senha) < 6) $errors['senha'] = ['Senha deve ter no mínimo 6 caracteres.'];
+    $pwErrs = passwordStrengthErrors($senha);
+    if (!empty($pwErrs)) $errors['senha'] = $pwErrs;
     if ($confirm !== '' && $confirm !== $senha) $errors['confirmacao'] = ['A confirmação da senha não confere.'];
+    if (!in_array($perfil, ['tutor', 'veterinario'], true)) $errors['perfil'] = ['Selecione um perfil válido (Tutor ou Veterinário).'];
+    if ($perfil === 'veterinario' && $crmv === '') $errors['crmv'] = ['CRMV é obrigatório para veterinário.'];
     if (!empty($errors)) apiError('Dados inválidos.', 422, $errors);
 
     $pdo = db();
     if (emailExists($pdo, strtolower($email))) apiError('Este e-mail já está cadastrado.', 422, ['email' => ['Este e-mail já está cadastrado.']]);
 
-    $role = findRoleBySlug($pdo, 'tutor');
-    if (!$role) apiError('Perfil de tutor não encontrado.', 500);
+    $role = findRoleBySlug($pdo, $perfil);
+    if (!$role) apiError('Perfil não encontrado.', 500);
 
     $pdo->beginTransaction();
     try {
@@ -232,16 +249,18 @@ function registerPublicController(): void
             'ativo' => 1,
         ]);
         replaceUserRole($pdo, $userId, (int)$role['id']);
-        upsertTutorProfile($pdo, $userId, [
-            'nome' => $nome,
-            'email' => strtolower($email),
-            'telefone' => $telefone ?: null,
-            'cpf' => null,
-            'endereco' => null,
-            'cidade' => null,
-            'ativo' => 1,
-        ]);
-        registrarAuditoria($pdo, $userId, 'CRIAR', 'usuarios', $userId, 'Cadastro público (tutor).');
+        if ($perfil === 'tutor') {
+            upsertTutorProfile($pdo, $userId, [
+                'nome' => $nome, 'email' => strtolower($email), 'telefone' => $telefone ?: null,
+                'cpf' => null, 'endereco' => null, 'cidade' => null, 'ativo' => 1,
+            ]);
+        } else {
+            upsertVeterinarioProfile($pdo, $userId, [
+                'nome' => $nome, 'email' => strtolower($email), 'telefone' => $telefone ?: null,
+                'crmv' => $crmv, 'especialidade' => $especialidade ?: null, 'ativo' => 1,
+            ]);
+        }
+        registrarAuditoria($pdo, $userId, 'CRIAR', 'usuarios', $userId, 'Cadastro público (' . $perfil . ').');
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
@@ -283,8 +302,11 @@ function googleAuthUrlController(): void
     if ($clientId === '' || $redirectUri === '') {
         apiError('Login com Google não configurado. Defina GOOGLE_CLIENT_ID e GOOGLE_REDIRECT_URI no .env do backend.', 400);
     }
+    $perfil = trim((string)($_GET['perfil'] ?? 'tutor'));
+    if (!in_array($perfil, ['tutor', 'veterinario'], true)) $perfil = 'tutor';
     $state = bin2hex(random_bytes(16));
     $_SESSION['google_oauth_state'] = $state;
+    $_SESSION['google_oauth_perfil'] = $perfil;
     $params = http_build_query([
         'client_id' => $clientId,
         'redirect_uri' => $redirectUri,
@@ -311,8 +333,10 @@ function googleCallbackController(): void
 
     if ($code === '') $fail('Código do Google ausente.');
     $sessionState = $_SESSION['google_oauth_state'] ?? '';
+    $perfil = (string)($_SESSION['google_oauth_perfil'] ?? 'tutor');
+    if (!in_array($perfil, ['tutor','veterinario'], true)) $perfil = 'tutor';
     if ($sessionState && $state !== $sessionState) $fail('Estado OAuth inválido. Tente novamente.');
-    unset($_SESSION['google_oauth_state']);
+    unset($_SESSION['google_oauth_state'], $_SESSION['google_oauth_perfil']);
 
     $clientId = trim((string)(getenv('GOOGLE_CLIENT_ID') ?: ''));
     $clientSecret = trim((string)(getenv('GOOGLE_CLIENT_SECRET') ?: ''));
@@ -357,8 +381,8 @@ function googleCallbackController(): void
     $pdo = db();
     $user = findUserByEmail($pdo, $email);
     if (!$user) {
-        $role = findRoleBySlug($pdo, 'tutor');
-        if (!$role) $fail('Perfil de tutor não encontrado.');
+        $role = findRoleBySlug($pdo, $perfil);
+        if (!$role) $fail('Perfil não encontrado.');
         $pdo->beginTransaction();
         try {
             $userId = createUser($pdo, [
@@ -370,8 +394,19 @@ function googleCallbackController(): void
                 'ativo' => 1,
             ]);
             replaceUserRole($pdo, $userId, (int)$role['id']);
-            upsertTutorProfile($pdo, $userId, ['nome'=>$nome !== '' ? $nome : $email,'email'=>$email,'telefone'=>null,'cpf'=>null,'endereco'=>null,'cidade'=>null,'ativo'=>1]);
-            registrarAuditoria($pdo, $userId, 'CRIAR', 'usuarios', $userId, 'Cadastro via Google (tutor).');
+            if ($perfil === 'veterinario') {
+                $crmvAuto = 'PENDENTE-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+                upsertVeterinarioProfile($pdo, $userId, [
+                    'nome'=>$nome !== '' ? $nome : $email,'email'=>$email,'telefone'=>null,
+                    'crmv'=>$crmvAuto,'especialidade'=>null,'ativo'=>1
+                ]);
+            } else {
+                upsertTutorProfile($pdo, $userId, [
+                    'nome'=>$nome !== '' ? $nome : $email,'email'=>$email,'telefone'=>null,
+                    'cpf'=>null,'endereco'=>null,'cidade'=>null,'ativo'=>1
+                ]);
+            }
+            registrarAuditoria($pdo, $userId, 'CRIAR', 'usuarios', $userId, 'Cadastro via Google (' . $perfil . ').');
             $pdo->commit();
             $user = findUserById($pdo, $userId);
         } catch (Throwable $e) {

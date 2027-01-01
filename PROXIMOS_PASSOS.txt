@@ -1,37 +1,25 @@
 ﻿PROXIMOS PASSOS - VETCARE
-Atualizado em: 31/12/2026
+Atualizado em: 01/01/2027
 
 STATUS ATUAL
-- v2.3.1 publicada no GitHub (main + tags).
+- v2.5.0 preparada para publicação (main + tag).
 - Backend PHP + MySQL (RBAC) com API integrada ao front.
-- Sessões concluídas: migração de módulos para API, melhorias de UX/paginação/auditoria (Sessão 3) e segurança/autenticação (Sessão 4 base).
-- Landing page criada (apresentação do sistema) + fluxo de login/cadastro no modal.
-- Cadastro público (Tutor) implementado.
-- Login/cadastro com Google implementado no código (backend + front), faltando finalizar configuração/teste.
+- Landing page + login/cadastro (modal) + Google OAuth implementados.
+- Cadastro público com perfil Tutor/Veterinário + senha forte (front/backend).
+- Tutor pode cadastrar/editar próprios animais.
+- Agendamento com disponibilidade do veterinário + fluxo "A remarcar".
 
 ==================================================
-1) FINALIZAR LOGIN/CADASTRO COM GOOGLE (PENDENTE)
+1) LOGIN/CADASTRO (VALIDAÇÃO FINAL)
 ==================================================
-[x] Implementar endpoints no backend (/api/register, /api/auth/google/url, /api/auth/google/callback).
-[x] Implementar botão "Continuar com Google" e cadastro público na tela de login/landing.
-[x] Criar backend/.env.example com variáveis do Google.
-[ ] Preencher backend/.env com credenciais reais:
-    - GOOGLE_CLIENT_ID
-    - GOOGLE_CLIENT_SECRET
-    - GOOGLE_REDIRECT_URI
-    - FRONTEND_URL
-[ ] No Google Cloud Console (OAuth Client Web):
-    - Confirmar Authorized redirect URI exatamente igual ao .env:
-      http://localhost/VetCare/backend/public/api/auth/google/callback
-    - Confirmar Authorized JavaScript origins:
-      http://localhost:5173
-      http://localhost
-[ ] Em OAuth consent screen (modo Testing): adicionar e-mail(s) de teste.
-[ ] Testar fluxo completo:
-    - Criar conta (e-mail/senha)
-    - Entrar com Google (conta nova)
-    - Entrar com Google (conta já existente)
-    - Validar criação automática de usuário/perfil Tutor no primeiro login Google
+[x] Endpoints backend (/api/register, /api/auth/google/url, /api/auth/google/callback).
+[x] Botão "Continuar com Google" e cadastro público na tela de login/landing.
+[x] Seleção de perfil (Tutor/Veterinário) no cadastro e no Google (admin só por admin).
+[x] Regras de senha forte (mín. 6, maiúscula, número, caractere especial).
+[x] Correção de erro no cadastro (coluna tutores) e preservação do formulário.
+[ ] Confirmar teste final do Google OAuth no ambiente local (conta nova + conta existente).
+[ ] Confirmar no Google Cloud Console: redirect URI e origins exatamente iguais ao .env.
+[ ] Em OAuth consent screen (Testing): manter e-mails de teste.
 
 ==================================================
 2) CONSOLIDAÇÃO DO AMBIENTE (XAMPP / LOCAL)
@@ -40,12 +28,14 @@ STATUS ATUAL
 [ ] Manter .env do front (VITE_API_URL) correto para o XAMPP.
 [ ] Manter backend/.env configurado (DB + CORS + Google) sem commitar segredos.
 [ ] Garantir MySQL ativo no XAMPP antes dos testes.
-[ ] Fazer backup do banco local (dump .sql).
+[ ] Fazer backup do banco local (dump .sql) incluindo tabela veterinario_disponibilidades.
 
 ==================================================
 3) MELHORIAS DE API E REGRAS DE NEGÓCIO
 ==================================================
-[ ] Revisar regras de agendamento (janelas, bloqueios, reagendamento).
+[x] Disponibilidade de veterinário (datas/horários) + validação no agendamento.
+[x] Fluxo de remarcação (veterinário pede -> tutor escolhe novo horário -> pendente).
+[ ] Revisar regras de agendamento (bloqueios, conflitos avançados, duração por serviço).
 [ ] Melhorar fluxo de atendimento/prontuário (anexos, histórico mais detalhado).
 [ ] Revisar permissões RBAC por ação/tela (ajustes finos).
 [ ] Padronizar validações e mensagens em endpoints restantes.
@@ -73,7 +63,7 @@ STATUS ATUAL
 ==================================================
 [ ] Criar testes automatizados da API (PHPUnit ou testes de endpoint).
 [ ] Criar testes do front (componentes/fluxos principais).
-[ ] Checklist de testes manuais (login, cadastro, Google OAuth, CRUDs, RBAC, agendamento, pagamento).
+[ ] Checklist de testes manuais (login, cadastro, Google OAuth, CRUDs, RBAC, agendamento, remarcação, pagamento).
 [ ] Padronizar lint/format (PHP e TS/React).
 
 ==================================================
@@ -87,5 +77,6 @@ STATUS ATUAL
 ==================================================
 HISTÓRICO RÁPIDO (RECENTE)
 ==================================================
-- 30/12/2026: Sessão 3 concluída (paginação/filtros/auditoria/UX) e Sessão 4 base (segurança/auth).
-- 31/12/2026: Landing page + cadastro público (Tutor) + fluxo Google OAuth (código pronto; falta configurar/testar credenciais no Google Cloud/.env).
+- 30/12/2026: Sessão 3 (paginação/filtros/auditoria/UX) e Sessão 4 base (segurança/auth).
+- 31/12/2026: v2.4.0 - Landing page + cadastro público (Tutor) + Google OAuth.
+- 01/01/2027: v2.5.0 - cadastro Tutor/Veterinário + senha forte; tutor cadastra próprios animais; disponibilidade de veterinário e remarcação de agendamento (A remarcar -> tutor escolhe novo horário).

@@ -29,14 +29,15 @@ function Protected() {
  if (!user) return <Landing/>
  const role = user.perfil
  const openAnimal=(id:string)=>navigate('/prontuarios?animal='+encodeURIComponent(id))
+ const tutorScopeId = role==='tutor' ? (user.tutorId || String(user.id) || 'self') : undefined
  const deny = <Navigate to="/" replace/>
 
  return <AppLayout><Routes>
  <Route path="/" element={<Dashboard/>}/>
  <Route path="/tutores" element={role!=='tutor' ? <RegistryPage key="tutores" table="tutores" notify={notify}/> : deny}/>
- <Route path="/animais" element={<RegistryPage key="animais" table="animais" notify={notify} openAnimal={role!=='tutor'?openAnimal:undefined} tutorScopeId={role==='tutor'?user.tutorId:undefined}/>}/>
+ <Route path="/animais" element={<RegistryPage key="animais" table="animais" notify={notify} openAnimal={role!=='tutor'?openAnimal:undefined} tutorScopeId={tutorScopeId}/>}/>
  <Route path="/catálogo" element={role!=='tutor' ? <RegistryPage key="catálogo" table="catálogo" notify={notify}/> : deny}/>
- <Route path="/agendamentos" element={<Appointments notify={notify} openVisit={setVisit} tutorScopeId={role==='tutor'?user.tutorId:undefined}/>}/>
+ <Route path="/agendamentos" element={<Appointments notify={notify} openVisit={setVisit} tutorScopeId={tutorScopeId}/>}/>
  <Route path="/agenda" element={role!=='tutor' ? <Calendar notify={notify}/> : deny}/>
  <Route path="/atendimentos" element={role!=='tutor' ? <Visits notify={notify} openVisit={setVisit}/> : deny}/>
  <Route path="/prontuarios" element={role!=='tutor' ? <RecordsRoute openVisit={setVisit}/> : deny}/>

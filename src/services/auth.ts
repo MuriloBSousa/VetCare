@@ -1,4 +1,4 @@
-import { api, getToken, setToken } from './api'
+﻿import { api, getToken, setToken } from './api'
 import type { Perfil } from '../types'
 
 const USER_KEY = 'vetcare.session.user'
@@ -43,7 +43,7 @@ function mapUser(apiUser: any): any {
 export function subscribeAuth(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn) } }
 export function getSessionUser(): any { return currentUser }
 
-export async function register(payload: {nome:string; email:string; senha:string; confirmacao:string; telefone?:string}): Promise<any> {
+export async function register(payload: {nome:string; email:string; senha:string; confirmacao:string; telefone?:string; perfil?: 'tutor'|'veterinario'; crmv?:string; especialidade?:string}): Promise<any> {
   const res = await api<{ data: { token: string; user: any } }>('/register', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -55,8 +55,8 @@ export async function register(payload: {nome:string; email:string; senha:string
   return currentUser
 }
 
-export async function getGoogleAuthUrl(): Promise<string> {
-  const res = await api<{ data: { url: string } }>('/auth/google/url')
+export async function getGoogleAuthUrl(perfil: 'tutor'|'veterinario' = 'tutor'): Promise<string> {
+  const res = await api<{ data: { url: string } }>('/auth/google/url?perfil=' + encodeURIComponent(perfil))
   return res.data.url
 }
 

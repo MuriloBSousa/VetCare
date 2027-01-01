@@ -87,15 +87,32 @@ function validateAnimalInput(array $body): array
     ]];
 }
 
+function ownTutorOrNull(PDO $pdo, array $auth): ?array {
+    $tutor = getTutorByUsuarioId($pdo, (int)$auth['user']['id']);
+    return $tutor ?: null;
+}
+
 function createAnimalController(): void
 {
     $pdo = db();
     $auth = requireAuth($pdo);
-    requirePermission($auth, 'animais.criar');
+    $canCreateAny = in_array('animais.criar', $auth['permissions'] ?? [], true);
+    $canCreateOwn = in_array('animais.ver_proprios', $auth['permissions'] ?? [], true); // tutor
+    if (!$canCreateAny && !$canCreateOwn) apiError('Você não tem permissão para cadastrar animais.', 403);
 
     $body = getJsonInput();
+    if (!$canCreateAny && $canCreateOwn) {
+        $own = ownTutorOrNull($pdo, $auth);
+        if (!$own) apiError('Perfil de tutor não encontrado para este usuário.', 404);
+        $body['tutor_id'] = (int)$own['id'];
+    }
     [$errors, $data] = validateAnimalInput($body);
     if (!empty($errors)) apiError('Dados inválidos.', 422, $errors);
+
+    if (!$canCreateAny && $canCreateOwn) {
+        $own = ownTutorOrNull($pdo, $auth);
+        if (!$own || (int)$data['tutor_id'] !== (int)$own['id']) apiError('Você só pode cadastrar animais no seu próprio perfil.', 403);
+    }
 
     $id = createAnimal($pdo, $data);
     $animal = findAnimalById($pdo, $id);
@@ -107,14 +124,26 @@ function updateAnimalController(int $id): void
 {
     $pdo = db();
     $auth = requireAuth($pdo);
-    requirePermission($auth, 'animais.editar');
+    $canEditAny = in_array('animais.editar', $auth['permissions'] ?? [], true);
+    $canEditOwn = in_array('animais.ver_proprios', $auth['permissions'] ?? [], true);
+    if (!$canEditAny && !$canEditOwn) apiError('Você não tem permissão para editar animais.', 403);
 
     $existing = findAnimalById($pdo, $id);
     if (!$existing) apiError('Animal não encontrado.', 404);
 
     $body = getJsonInput();
+    if (!$canEditAny && $canEditOwn) {
+        $own = ownTutorOrNull($pdo, $auth);
+        if (!$own || (int)$existing['tutor_id'] !== (int)$own['id']) apiError('Você só pode editar seus próprios animais.', 403);
+        $body['tutor_id'] = (int)$own['id']; // força
+    }
     [$errors, $data] = validateAnimalInput($body);
     if (!empty($errors)) apiError('Dados inválidos.', 422, $errors);
+
+    if (!$canEditAny && $canEditOwn) {
+        $own = ownTutorOrNull($pdo, $auth);
+        if (!$own || (int)$data['tutor_id'] !== (int)$own['id']) apiError('Você só pode editar seus próprios animais.', 403);
+    }
 
     updateAnimal($pdo, $id, $data);
     $animal = findAnimalById($pdo, $id);

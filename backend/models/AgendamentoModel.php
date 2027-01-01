@@ -101,6 +101,7 @@ function updateAgendamentoStatus(PDO $pdo, int $id, string $status): void
         'confirmado' => 'confirmado_em = NOW(), cancelado_em = NULL, concluido_em = NULL, recusado_em = NULL',
         'cancelado'  => 'cancelado_em = NOW()',
         'recusado'   => 'recusado_em = NOW()',
+        'a_remarcar' => 'recusado_em = NULL, confirmado_em = NULL, cancelado_em = NULL, concluido_em = NULL',
         'concluido'  => 'concluido_em = NOW()',
         'pendente'   => 'confirmado_em = NULL, cancelado_em = NULL, concluido_em = NULL, recusado_em = NULL',
     ];

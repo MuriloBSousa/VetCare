@@ -43,6 +43,12 @@ function dispatch(string $method, string $path): void
     if (preg_match('#^/api/agendamentos/(\d+)$#', $path, $m)) { $id=(int)$m[1]; if($method==='GET') showAgendamentoController($id); }
     if (preg_match('#^/api/agendamentos/(\d+)/status$#', $path, $m)) { $id=(int)$m[1]; if($method==='PATCH') updateAgendamentoStatusController($id); }
 
+    if (preg_match('#^/api/agendamentos/(\d+)/remarcar$#', $path, $m)) { $id=(int)$m[1]; if($method==='PATCH') remarcarAgendamentoController($id); }
+
+    if ($method === 'GET' && $path === '/api/disponibilidades') listDisponibilidadesController();
+    if ($method === 'POST' && $path === '/api/disponibilidades') createDisponibilidadeController();
+    if (preg_match('#^/api/disponibilidades/(\d+)$#', $path, $m)) { $id=(int)$m[1]; if($method==='DELETE') deleteDisponibilidadeController($id); }
+
     if ($method === 'GET' && $path === '/api/atendimentos') listAtendimentosController();
     if ($method === 'POST' && $path === '/api/atendimentos') createAtendimentoController();
     if (preg_match('#^/api/atendimentos/(\d+)$#', $path, $m)) { $id=(int)$m[1]; if($method==='GET') showAtendimentoController($id); }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2, Eye } from 'lucide-react'
 import { useDatabase } from '../hooks/useDatabase'
+import { useAuth } from '../hooks/useAuth'
 import { Editor, type Field } from '../components/Editor'
 import { Badge, Empty, Modal, SearchBox, errorMessage, type NoticeFn } from '../components/ui'
 import { apiListTutores, apiCreateTutor, apiUpdateTutor } from '../services/tutoresApi'
@@ -35,13 +36,15 @@ function mapVet(r:any):Row { return { id:String(r.id), createdAt:r.created_at||'
 
 export function RegistryPage({table,notify,openAnimal,tutorScopeId}:{table:Registry;notify:NoticeFn;openAnimal?:(id:string)=>void;tutorScopeId?:string}) {
  const db=useDatabase()
+ const authUser = useAuth() as any
+ const effectiveTutorScopeId = tutorScopeId || (authUser?.perfil === 'tutor' ? String(authUser.id || 'self') : undefined)
  const [search,setSearch]=useState(''),[filter,setFilter]=useState(''),[editing,setEditing]=useState<Row|null|undefined>(undefined),[detail,setDetail]=useState<Row|null>(null),[deleting]=useState<Row|null>(null),[page,setPage]=useState(0)
  const [apiRows,setApiRows]=useState<Row[]>([])
  const [tutorOptions,setTutorOptions]=useState<{id:string;nome:string}[]>([])
  const [especieOptions,setEspécieOptions]=useState<{id:string;nome:string}[]>([])
  const [racaOptions,setRaçaOptions]=useState<{id:string;nome:string;especieId:string}[]>([])
  const [loading,setLoading]=useState(false)
- const readOnly = !!tutorScopeId
+ const readOnly = !!effectiveTutorScopeId && table !== 'animais'
  const useApi = true // migrated: all registries use API
 
  async function load(){
@@ -71,7 +74,8 @@ export function RegistryPage({table,notify,openAnimal,tutorScopeId}:{table:Regis
   especies: (especieOptions.length ? especieOptions.map(e=>({ ...e, ativo:true })) as any : db.especies),
   racas: (racaOptions.length ? racaOptions.map(r=>({ ...r, ativo:true })) as any : db.racas)
  } as Database
- const fields=registryFields(table,dbForFields)
+ let fields=registryFields(table,dbForFields)
+ if (effectiveTutorScopeId && table==='animais') fields = fields.filter(f=>f.key!=='tutorId')
  if(table==='animais') {
   const espField = fields.find(f=>f.key==='especieId')
   if (espField) {
@@ -89,7 +93,7 @@ export function RegistryPage({table,notify,openAnimal,tutorScopeId}:{table:Regis
  }
 
  const sourceRows = useApi ? apiRows : (db[table] as unknown as Row[])
- const rows=sourceRows.filter(r => !tutorScopeId || r.tutorId === tutorScopeId)
+ const rows=sourceRows.filter(r => !effectiveTutorScopeId || r.tutorId === effectiveTutorScopeId)
  const filtered=rows.filter(r=>{
   const textMatch=normalize(Object.values(r).join(' ')).includes(normalize(search))
   const digits=search.replace(/\D/g,'')
@@ -120,7 +124,8 @@ export function RegistryPage({table,notify,openAnimal,tutorScopeId}:{table:Regis
   } else if(table==='animais'){
     const racasSrc = racaOptions.length ? racaOptions : (db.racas as any)
     if(v.racaId && !racasSrc.some((r:any)=>String(r.id)===String(v.racaId) && String(r.especieId||r.especie_id)===String(v.especieId))) throw new Error('Selecione uma raca da especie informada.')
-    const payload:any = { tutor_id:Number(v.tutorId), especie_id:Number(v.especieId), raca_id:v.racaId?Number(v.racaId):null, nome:v.nome, sexo:v.sexo, nascimento:v.nascimento||null, peso_kg:v.peso?Number(v.peso):null, cor:v.cor||null, alergias:v.alergias||null, observacoes:v.observacoes||null }
+    const tutorIdValue = effectiveTutorScopeId ? (Number((apiRows[0] as any)?.tutorId) || Number(effectiveTutorScopeId) || 0) : Number(v.tutorId)
+    const payload:any = { tutor_id: tutorIdValue, especie_id:Number(v.especieId), raca_id:v.racaId?Number(v.racaId):null, nome:v.nome, sexo:v.sexo, nascimento:v.nascimento||null, peso_kg:v.peso?Number(v.peso):null, cor:v.cor||null, alergias:v.alergias||null, observacoes:v.observacoes||null }
     if(editing) await apiUpdateAnimal(editing.id, payload); else await apiCreateAnimal(payload)
   } else if(table==='especies'){
     const payload = { nome:v.nome, ativo: !!v.ativo }
@@ -138,7 +143,7 @@ export function RegistryPage({table,notify,openAnimal,tutorScopeId}:{table:Regis
   await load(); notify(editing?'Alteracao salva.':'Cadastro realizado com sucesso.')
  }
 
- return <><div className="page-heading"><div><div className="eyebrow">CADASTROS</div><h1>{readOnly && table==='animais' ? 'Meus animais' : titles[table]}</h1><p>{readOnly ? 'Consulte os animais vinculados ao seu cadastro.' : `Consulte e gerencie os registros de ${titles[table].toLowerCase()} (API).`}</p></div>{!readOnly && <button className="btn primary" onClick={()=>setEditing(null)}><Plus size={18}/> Cadastrar {names[table]}</button>}</div>
+ return <><div className="page-heading"><div><div className="eyebrow">CADASTROS</div><h1>{effectiveTutorScopeId && table==='animais' ? 'Meus animais' : titles[table]}</h1><p>{effectiveTutorScopeId && table==='animais' ? 'Cadastre e gerencie os animais vinculados ao seu perfil.' : readOnly ? 'Consulte os animais vinculados ao seu cadastro.' : `Consulte e gerencie os registros de ${titles[table].toLowerCase()} (API).`}</p></div>{!readOnly && <button className="btn primary" onClick={()=>setEditing(null)}><Plus size={18}/> Cadastrar {names[table]}</button>}</div>
  <section className="panel"><div className="table-toolbar"><SearchBox value={search} onChange={s=>{setSearch(s);setPage(0)}} placeholder="Buscar registros..."/>
   {table==='animais'&&<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(0)}}><option value="">Todas as especies</option>{(especieOptions.length?especieOptions:db.especies as any).map((o:any)=><option key={o.id} value={String(o.id)}>{o.nome}</option>)}</select>}
   {table==='racas'&&<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(0)}}><option value="">Todas as especies</option>{(especieOptions.length?especieOptions:db.especies as any).map((o:any)=><option key={o.id} value={String(o.id)}>{o.nome}</option>)}</select>}
